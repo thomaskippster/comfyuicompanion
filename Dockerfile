@@ -23,6 +23,7 @@ USER appuser
 # Set volume for external models mapping (so we don't copy huge models into the image)
 VOLUME /models
 
-EXPOSE 8080
+EXPOSE 12345
 
-ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]
+# Shell form so COMPANION_SERVER_HOST can override the loopback bind for container publish.
+ENTRYPOINT java -Djava.awt.headless=true -Dcompanion.server.host=${COMPANION_SERVER_HOST:-127.0.0.1} -jar app.jar

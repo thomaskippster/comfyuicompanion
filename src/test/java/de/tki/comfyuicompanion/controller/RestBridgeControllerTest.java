@@ -82,7 +82,7 @@ class RestBridgeControllerTest {
 
         var request = de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest.fromString("{\"prompt\": {\"3\": {}}}");
         ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> response =
-                controller.workflowReady(request);
+                controller.workflowReady(request, "Bearer secret123");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
@@ -91,16 +91,40 @@ class RestBridgeControllerTest {
     }
 
     @Test
+    @DisplayName("workflowReady: should reject when auth header is missing")
+    void shouldRejectWorkflowReadyWithoutToken() {
+        var request = de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest.fromString("{\"prompt\": {\"3\": {}}}");
+        ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> response =
+                controller.workflowReady(request, null);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().status()).isEqualTo("error");
+        assertThat(response.getBody().message()).isEqualTo("Unauthorized");
+    }
+
+    @Test
     @DisplayName("workflowReady: should return 409 conflict when no consumer pending")
     void shouldReturnConflictWhenNoConsumerPending() {
         var request = de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest.fromString("{\"prompt\": {\"3\": {}}}");
         ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> response =
-                controller.workflowReady(request);
+                controller.workflowReady(request, "Bearer secret123");
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().status()).isEqualTo("error");
         assertThat(response.getBody().message()).isEqualTo("No pending conversion request");
+    }
+
+    @Test
+    @DisplayName("importWorkflow: should reject when API token is not armed")
+    void shouldRejectWhenApiTokenNotArmed() {
+        restBridgeService.setApiToken(null);
+        var request = de.tki.comfyuicompanion.dto.acl.WorkflowImportAclRequest.fromString("{}");
+        ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> response =
+                controller.importWorkflow(request, "Bearer anything");
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -110,6 +134,17 @@ class RestBridgeControllerTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("getTemplates: should reject non-loopback baseUrl (SSRF protection)")
+    void shouldRejectExternalBaseUrlForTemplates() {
+        var response = controller.getTemplates("http://169.254.169.254").block();
+
+        assertThat(response).isNotNull();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("error").asText()).contains("loopback");
     }
 
     @Test

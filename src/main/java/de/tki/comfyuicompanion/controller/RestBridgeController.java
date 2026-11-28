@@ -93,7 +93,14 @@ public class RestBridgeController {
      */
     @PostMapping(value = "/api/workflow-ready", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> workflowReady(
-            @RequestBody de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest request) {
+            @RequestBody de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            logger.warn("REST Bridge /api/workflow-ready: Unauthorized request.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse.error("Unauthorized"));
+        }
+
         boolean accepted = restBridgeService.consumeWorkflowReady(request.toDomainPromptJson());
         if (accepted) {
             return ResponseEntity.ok(de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse.accepted());
@@ -111,6 +118,12 @@ public class RestBridgeController {
      */
     @GetMapping(value = "/api/templates", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<ResponseEntity<JsonNode>> getTemplates(@RequestParam(value = "baseUrl", required = false) String requestedBaseUrl) {
+        if (requestedBaseUrl != null && !requestedBaseUrl.isBlank() && !isValidProxyUrl(requestedBaseUrl)) {
+            ObjectNode errNode = objectMapper.createObjectNode();
+            errNode.put("error", "baseUrl must be an http(s) loopback URL");
+            return Mono.just(ResponseEntity.badRequest().body(errNode));
+        }
+
         return restBridgeService.getTemplatesIndex(requestedBaseUrl, webClient, objectMapper)
                 .map(ResponseEntity::ok)
                 .onErrorResume(ex -> {
@@ -167,8 +180,9 @@ public class RestBridgeController {
 
     private boolean isAuthorized(String authHeader) {
         String token = restBridgeService.getExpectedApiToken();
+        // Fail closed: reject when the vault token is not armed yet or the header is missing/wrong.
         if (token == null || token.isBlank()) {
-            return true;
+            return false;
         }
         String expected = "Bearer " + token.trim();
         return authHeader != null && java.security.MessageDigest.isEqual(

@@ -7,12 +7,15 @@ services:
       dockerfile: Dockerfile
     container_name: comfyui-companion-server
     ports:
-      - "8080:8080"
+      # Reactive bridge listens on companion.server.port (default 12345)
+      - "12345:12345"
     environment:
       # Hier referenzieren wir den internen Docker-Pfad für Modelle
       - COMFYUI_MODELS_PATH=/models
       # URL zur (ggf. hostbasierten) ComfyUI-Instanz. Auf Linux ist das meist host.docker.internal
       - COMFYUI_API_URL=http://host.docker.internal:8188
+      # Bind beyond loopback so published container ports are reachable from the host
+      - COMPANION_SERVER_HOST=0.0.0.0
     volumes:
       # Mappe den echten ComfyUI Modell-Ordner des Host-Systems auf das Container-Volume /models
       # Konfigurierbar ueber Umgebungsvariable COMFYUI_HOST_MODELS_PATH (Default: ./models)
@@ -24,7 +27,7 @@ services:
         limits:
           memory: 4G
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:8080/api/v1/health || exit 0"]
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:12345/api/v1/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

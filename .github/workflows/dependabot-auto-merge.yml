@@ -7,11 +7,10 @@ on:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  auto-merge:
+  verify:
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
     steps:
@@ -28,12 +27,20 @@ jobs:
       - name: Verify Build
         run: mvn -B clean test-compile
 
+  auto-merge:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
       - name: Enable auto-merge for Dependabot PR
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh pr review --approve "$PR_URL" || true
-          # Prefer GitHub auto-merge so required CI checks can still gate the merge.
-          gh pr merge --auto --squash --delete-branch "$PR_URL" \
-            || gh pr merge --squash --delete-branch "$PR_URL"
+          # Auto-merge only. Required CI checks still gate the merge.
+          # Do not fall back to an immediate squash merge.
+          gh pr merge --auto --squash --delete-branch "$PR_URL"

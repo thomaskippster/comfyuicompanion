@@ -59,9 +59,7 @@ public class TemplatesHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try {
-            if (!http.handleCorsAndOptions(exchange)) return;
-            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
+            if (!http.handleSecurity(exchange, "GET")) {
                 return;
             }
 

@@ -51,17 +51,7 @@ public class BridgeHttpSupport {
 
         String expectedApiToken = apiTokenSupplier.get();
         String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
-        // Fail closed: require a configured bearer token on every mutating bridge call.
-        if (expectedApiToken == null || expectedApiToken.isBlank()) {
-            logger.error("REST Bridge: 401 Unauthorized (API token not armed) from " + exchange.getRemoteAddress());
-            exchange.sendResponseHeaders(401, -1);
-            return false;
-        }
-        String expected = "Bearer " + expectedApiToken.trim();
-        boolean valid = authHeader != null && java.security.MessageDigest.isEqual(
-                authHeader.trim().getBytes(StandardCharsets.UTF_8),
-                expected.getBytes(StandardCharsets.UTF_8));
-        if (!valid) {
+        if (!BridgeBearerAuth.isAuthorized(expectedApiToken, authHeader)) {
             logger.error("REST Bridge: 401 Unauthorized request from " + exchange.getRemoteAddress());
             exchange.sendResponseHeaders(401, -1);
             return false;

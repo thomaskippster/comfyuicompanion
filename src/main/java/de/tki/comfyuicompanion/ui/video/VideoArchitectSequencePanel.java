@@ -63,7 +63,7 @@ public class VideoArchitectSequencePanel extends JPanel {
         timelineListView = new JList<>(timelineListModel);
         timelineListView.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         timelineListView.setCellRenderer(new SceneCardCellRenderer());
-        timelineListView.setBackground(ThemeManager.isDarkMode() ? new Color(15, 17, 22) : Color.WHITE);
+        timelineListView.setBackground(ThemeManager.getCardBackgroundColor());
         timelineListView.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -80,7 +80,7 @@ public class VideoArchitectSequencePanel extends JPanel {
         timelineScroll = new JScrollPane(timelineListView);
         timelineScroll.setOpaque(false);
         timelineScroll.getViewport().setOpaque(false);
-        timelineScroll.getViewport().setBackground(ThemeManager.isDarkMode() ? new Color(15, 17, 22) : Color.WHITE);
+        timelineScroll.getViewport().setBackground(ThemeManager.getCardBackgroundColor());
         timelineScroll.setBorder(BorderFactory.createEmptyBorder());
 
         JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));

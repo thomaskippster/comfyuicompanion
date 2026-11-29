@@ -16,8 +16,11 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.text.JTextComponent;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
@@ -50,7 +53,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
     private JComboBox<String> videoModelCombo;
     private JButton btnRefreshModels;
     private JLabel videoPresetLabel;
-    private JTextField promptSubjectField;
+    private JTextArea promptSubjectField;
     private JTextField actorAnchorField;
     private JButton btnSuggestSubject;
     private JTextField speakerImageField;
@@ -232,18 +235,29 @@ public class VideoArchitectConfigPanel extends CardPanel {
         JPanel subjectRow = new JPanel(new BorderLayout(8, 0));
         subjectRow.setOpaque(false);
         subjectRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        subjectRow.setPreferredSize(new Dimension(100, 96));
+        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
 
-        promptSubjectField = new JTextField("A rocket launch from a launch pad in the desert. People watching the launch from a train station.");
+        promptSubjectField = new JTextArea("A rocket launch from a launch pad in the desert. People watching the launch from a train station.");
+        promptSubjectField.setLineWrap(true);
+        promptSubjectField.setWrapStyleWord(true);
+        promptSubjectField.setRows(3);
         promptSubjectField.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        subjectRow.add(promptSubjectField, BorderLayout.CENTER);
+        promptSubjectField.setMargin(new java.awt.Insets(6, 8, 6, 8));
+        JScrollPane storyScroll = new JScrollPane(promptSubjectField);
+        storyScroll.setMinimumSize(new Dimension(80, 78));
+        storyScroll.setPreferredSize(new Dimension(120, 88));
+        subjectRow.add(storyScroll, BorderLayout.CENTER);
 
         btnSuggestSubject = new JButton("Deconstruct", SvgIconFactory.get(AppIcon.SUGGEST));
         btnSuggestSubject.setFont(new Font("SansSerif", Font.BOLD, 12));
         btnSuggestSubject.putClientProperty("Button.background", ThemeManager.getAccentColor());
         btnSuggestSubject.putClientProperty("Button.foreground", Color.WHITE);
         btnSuggestSubject.setToolTipText("Deconstruct script idea into cinematic scenes using local AI (Gemma/Qwen) or rule-based parser.");
-        subjectRow.add(btnSuggestSubject, BorderLayout.EAST);
+        JPanel deconstructWrap = new JPanel(new BorderLayout());
+        deconstructWrap.setOpaque(false);
+        deconstructWrap.add(btnSuggestSubject, BorderLayout.NORTH);
+        subjectRow.add(deconstructWrap, BorderLayout.EAST);
 
         add(subjectRow);
         add(Box.createVerticalStrut(10));
@@ -432,7 +446,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
      *
      * @return the subject text field
      */
-    public JTextField getPromptSubjectField() {
+    public JTextComponent getPromptSubjectField() {
         return promptSubjectField;
     }
 

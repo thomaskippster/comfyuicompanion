@@ -77,6 +77,23 @@ public class VisualGuiInspectionTest {
         assertTrue(tabCount >= 1, "At least one JTabbedPane must be present");
         assertTrue(labelCount >= 15, "Expected at least 15 labels");
 
+        assertTrue(allComponents.stream().anyMatch(c -> c instanceof JButton b && "Edit".equals(b.getText())),
+                "Launch profiles must offer Edit");
+        assertTrue(allComponents.stream().anyMatch(c -> c instanceof JButton b && "Duplicate".equals(b.getText())),
+                "Launch profiles must offer Duplicate");
+        assertTrue(allComponents.stream().anyMatch(c -> c instanceof JLabel l && l.getText() != null && l.getText().contains("nvidia-smi: N/A")),
+                "Hardware monitor must keep the nvidia-smi status line visible");
+        boolean wslButtonPresent = allComponents.stream().anyMatch(c -> c instanceof JButton b
+                && b.getText() != null && b.getText().contains("WSL"));
+        assertEquals(de.tki.comfyuicompanion.util.PlatformUtils.isWindows(), wslButtonPresent,
+                "WSL repair button is shown only on Windows");
+        PromptLabView promptLab = context.getBean(PromptLabView.class);
+        assertTrue(promptLab.getPromptSubjectField() instanceof JTextArea, "Positive prompt must be a multi-line area");
+        assertTrue(promptLab.getPromptNegativeField() instanceof JTextArea, "Negative prompt must be a multi-line area");
+        VideoArchitectTab videoArchitect = context.getBean(VideoArchitectTab.class);
+        assertTrue(videoArchitect.getConfigPanel().getPromptSubjectField() instanceof JTextArea,
+                "Video Architect story field must be a multi-line area");
+
         // 2. Locate and verify main tabbed pane
         JTabbedPane tabbedPane = (JTabbedPane) allComponents.stream()
                 .filter(c -> c instanceof JTabbedPane)
@@ -381,12 +398,46 @@ public class VisualGuiInspectionTest {
         File mainOut = new File("target/comfyuicompanion_gui.png");
         renderScreenshot(mainFrame, mainOut);
 
+        captureThemeTabs(mainFrame, tabbedPane, new File(screenshotsDir, "creative-studio"));
+
         System.out.println("\n=======================================================");
         System.out.println("📸 Visual GUI Inspection & Walkthrough finished successfully!");
         System.out.println("   All screenshots exported to: " + screenshotsDir.getAbsolutePath());
         System.out.println("=======================================================\n");
 
         context.close();
+    }
+
+    /**
+     * Renders every main tab in dark and light mode for the Creative Studio redesign.
+     */
+    private void captureThemeTabs(Main mainFrame, JTabbedPane tabbedPane, File root) throws Exception {
+        boolean[] modes = {true, false};
+        for (boolean dark : modes) {
+            String modeName = dark ? "dark" : "light";
+            SwingUtilities.invokeAndWait(() -> {
+                mainFrame.setupTheme(dark);
+                mainFrame.validate();
+                mainFrame.repaint();
+            });
+            Thread.sleep(400);
+            File modeDir = new File(root, modeName);
+            modeDir.mkdirs();
+            for (int i = 0; i < tabbedPane.getTabCount(); i++) {
+                final int tabIdx = i;
+                String tabTitle = tabbedPane.getTitleAt(i);
+                SwingUtilities.invokeAndWait(() -> {
+                    tabbedPane.setSelectedIndex(tabIdx);
+                    mainFrame.validate();
+                    mainFrame.doLayout();
+                    mainFrame.repaint();
+                });
+                Thread.sleep(350);
+                String safeTabName = tabTitle.replaceAll("[^a-zA-Z0-9_\\-]", "_").toLowerCase();
+                renderScreenshot(mainFrame, new File(modeDir, (i + 1) + "_" + safeTabName + ".png"));
+            }
+        }
+        SwingUtilities.invokeAndWait(() -> mainFrame.setupTheme(true));
     }
 
     @Test

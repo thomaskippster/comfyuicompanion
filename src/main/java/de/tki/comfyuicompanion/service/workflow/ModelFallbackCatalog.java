@@ -81,7 +81,13 @@ public final class ModelFallbackCatalog {
             new UrlResolutionRule(fn -> fn.contains("wan2.1_t2v_14b") || fn.contains("wan21_t2v_14b"),
                     "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_t2v_14B_bf16.safetensors"),
             new UrlResolutionRule(fn -> fn.contains("umt5_xxl_fp8"),
-                    "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn.safetensors")
+                    "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn.safetensors"),
+            new UrlResolutionRule(fn -> fn.equals("realesrgan_x2plus.pth"),
+                    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth"),
+            new UrlResolutionRule(fn -> fn.equals("4x-ultrasharp.pth"),
+                    "https://huggingface.co/lokCX/4x-Ultrasharp/resolve/main/4x-UltraSharp.pth"),
+            new UrlResolutionRule(fn -> fn.equals("wan2.2_vae.safetensors"),
+                    "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors")
     );
 
     private static final List<SizeEstimationRule> SIZE_RULES = List.of(

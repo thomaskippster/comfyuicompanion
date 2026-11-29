@@ -75,6 +75,32 @@ public class CustomNodesInstaller {
     }
 
     /**
+     * Ensures ComfyUI-Frame-Interpolation (RIFE) is cloned and its dependencies are installed.
+     *
+     * @param comfyDir ComfyUI root directory
+     * @param pythonExe Python binary path
+     * @param progressCallback progress sink
+     */
+    public void ensureFrameInterpolationInstalled(Path comfyDir, Path pythonExe, Consumer<String> progressCallback) {
+        Path dir = comfyDir.resolve("custom_nodes").resolve("ComfyUI-Frame-Interpolation");
+        boolean ok = gitRepositoryManager.cloneOrUpdateRepository(
+                "https://github.com/Fannovel16/ComfyUI-Frame-Interpolation.git",
+                dir,
+                "main",
+                progressCallback
+        );
+        if (!ok) {
+            progressCallback.accept("Failed to clone ComfyUI-Frame-Interpolation.");
+            return;
+        }
+        Path requirements = dir.resolve("requirements.txt");
+        if (Files.exists(requirements) && pythonExe != null) {
+            progressCallback.accept("Installing ComfyUI-Frame-Interpolation dependencies...");
+            pipRunner.runPipCommand(pythonExe, dir, progressCallback, "install", "-r", "requirements.txt", "--no-warn-script-location");
+        }
+    }
+
+    /**
      * Ensures ComfyUI-KokoroTTS is cloned and dependencies are installed.
      *
      * @param comfyDir ComfyUI root directory

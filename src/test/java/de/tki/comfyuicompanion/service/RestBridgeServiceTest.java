@@ -123,6 +123,7 @@ class RestBridgeServiceTest {
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/templates?baseUrl=http://127.0.0.1:" + mockComfyPort))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 
@@ -134,11 +135,52 @@ class RestBridgeServiceTest {
     }
 
     @Test
+    void testGetTemplatesUnauthorized() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + testPort + "/api/templates"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
+    void testGetTemplatesRejectsExternalBaseUrl() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + testPort + "/api/templates?baseUrl=http://169.254.169.254/latest"))
+                .header("Authorization", "Bearer " + testToken)
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(400, response.statusCode());
+    }
+
+    @Test
+    void testPreviewProxyUnauthorized() throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=http://127.0.0.1/x.png"))
+                .GET()
+                .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertEquals(401, response.statusCode());
+    }
+
+    @Test
     void testPreviewProxy() throws Exception {
         String comfyInternalUrl = "http://127.0.0.1:" + mockComfyPort + "/templates/flux_base_api-1.png";
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=" + java.net.URLEncoder.encode(comfyInternalUrl, "UTF-8")))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 
@@ -166,6 +208,7 @@ class RestBridgeServiceTest {
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=" + java.net.URLEncoder.encode(comfyInternalUrl, "UTF-8")))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 
@@ -194,6 +237,7 @@ class RestBridgeServiceTest {
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=" + java.net.URLEncoder.encode(comfyInternalUrlWithSuffix, "UTF-8")))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 
@@ -210,6 +254,7 @@ class RestBridgeServiceTest {
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=ftp://127.0.0.1/something.png"))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 
@@ -223,6 +268,7 @@ class RestBridgeServiceTest {
         HttpClient client = HttpClient.newHttpClient();
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://127.0.0.1:" + testPort + "/api/preview?url=http://example.com/something.png"))
+                .header("Authorization", "Bearer " + testToken)
                 .GET()
                 .build();
 

@@ -23,7 +23,6 @@ public class ComfyReactiveWebServer {
     private static final Logger logger = LoggerFactory.getLogger(ComfyReactiveWebServer.class);
 
     private final ApplicationContext applicationContext;
-    private final String host;
     private final int port;
     private final boolean enabled;
     private DisposableServer disposableServer;
@@ -32,17 +31,14 @@ public class ComfyReactiveWebServer {
      * Constructs a new reactive web server.
      * 
      * @param applicationContext the Spring application context
-     * @param host the host/interface to bind the server to
      * @param port the port to bind the server to
      * @param enabled whether the server should be started
      */
     public ComfyReactiveWebServer(
             ApplicationContext applicationContext,
-            @Value("${companion.server.host:127.0.0.1}") String host,
             @Value("${companion.server.port:12345}") int port,
             @Value("${companion.server.enabled:true}") boolean enabled) {
         this.applicationContext = applicationContext;
-        this.host = host;
         this.port = port;
         this.enabled = enabled;
     }
@@ -68,12 +64,12 @@ public class ComfyReactiveWebServer {
             ReactorHttpHandlerAdapter adapter = new ReactorHttpHandlerAdapter(httpHandler);
 
             this.disposableServer = HttpServer.create()
-                    .host(host)
+                    .host("127.0.0.1")
                     .port(port)
                     .handle(adapter)
                     .bindNow();
 
-            logger.info("🚀 ComfyUI Companion Reactive REST Server started on http://{}:{}", host, port);
+            logger.info("🚀 ComfyUI Companion Reactive REST Server started on http://127.0.0.1:{}", port);
         } catch (Exception e) {
             logger.error("Failed to start Reactive REST Server on port {}: {}", port, e.getMessage(), e);
         }

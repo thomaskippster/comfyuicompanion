@@ -26,7 +26,6 @@ public class TemplatesHandler implements HttpHandler {
     private final BridgeHttpSupport http;
     private final TemplateCatalogMapper catalogMapper;
     private final Supplier<String> defaultBaseUrlSupplier;
-    private final ProxyUrlValidator urlValidator;
 
     /**
      * Creates the handler.
@@ -37,41 +36,22 @@ public class TemplatesHandler implements HttpHandler {
      */
     public TemplatesHandler(BridgeHttpSupport http, TemplateCatalogMapper catalogMapper,
                             Supplier<String> defaultBaseUrlSupplier) {
-        this(http, catalogMapper, defaultBaseUrlSupplier, new ProxyUrlValidator());
-    }
-
-    /**
-     * Creates the handler with an explicit URL validator (for tests).
-     *
-     * @param http                   shared HTTP helper
-     * @param catalogMapper          catalog flattening helper
-     * @param defaultBaseUrlSupplier supplies the configured ComfyUI URL (may return {@code null})
-     * @param urlValidator           SSRF guard for caller-supplied baseUrl values
-     */
-    public TemplatesHandler(BridgeHttpSupport http, TemplateCatalogMapper catalogMapper,
-                            Supplier<String> defaultBaseUrlSupplier, ProxyUrlValidator urlValidator) {
         this.http = http;
         this.catalogMapper = catalogMapper;
         this.defaultBaseUrlSupplier = defaultBaseUrlSupplier;
-        this.urlValidator = urlValidator;
     }
 
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try {
-            if (!http.handleSecurity(exchange, "GET")) {
+            if (!http.handleCorsAndOptions(exchange)) return;
+            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                exchange.sendResponseHeaders(405, -1);
                 return;
             }
 
-            String requestedBaseUrl = http.getQueryParam(exchange, "baseUrl");
-            String baseUrl;
-            if (requestedBaseUrl != null && !requestedBaseUrl.isEmpty()) {
-                if (!urlValidator.isValidProxyUrl(requestedBaseUrl)) {
-                    http.sendJsonResponse(exchange, 400, de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse.error("baseUrl must be an http(s) loopback URL").toJson());
-                    return;
-                }
-                baseUrl = requestedBaseUrl;
-            } else {
+            String baseUrl = http.getQueryParam(exchange, "baseUrl");
+            if (baseUrl == null || baseUrl.isEmpty()) {
                 baseUrl = defaultBaseUrlSupplier.get();
             }
             if (baseUrl == null || baseUrl.isEmpty()) {

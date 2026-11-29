@@ -22,8 +22,8 @@ public class BridgeHttpSupport {
     /**
      * Creates the support helper.
      *
-     * @param apiTokenSupplier supplies the currently expected API token; {@code null}/blank values fail closed
-     *                         with HTTP 401. Evaluated on every request so token changes apply live.
+     * @param apiTokenSupplier supplies the currently expected API token (may return {@code null} or empty
+     *                         to disable authorization); evaluated on every request so token changes apply live
      */
     public BridgeHttpSupport(Supplier<String> apiTokenSupplier) {
         this.apiTokenSupplier = apiTokenSupplier;
@@ -51,10 +51,16 @@ public class BridgeHttpSupport {
 
         String expectedApiToken = apiTokenSupplier.get();
         String authHeader = exchange.getRequestHeaders().getFirst("Authorization");
-        if (!BridgeBearerAuth.isAuthorized(expectedApiToken, authHeader)) {
-            logger.error("REST Bridge: 401 Unauthorized request from " + exchange.getRemoteAddress());
-            exchange.sendResponseHeaders(401, -1);
-            return false;
+        if (expectedApiToken != null && !expectedApiToken.isEmpty()) {
+            String expected = "Bearer " + expectedApiToken.trim();
+            boolean valid = authHeader != null && java.security.MessageDigest.isEqual(
+                    authHeader.trim().getBytes(StandardCharsets.UTF_8),
+                    expected.getBytes(StandardCharsets.UTF_8));
+            if (!valid) {
+                logger.error("REST Bridge: 401 Unauthorized request from " + exchange.getRemoteAddress());
+                exchange.sendResponseHeaders(401, -1);
+                return false;
+            }
         }
 
         if (!method.equalsIgnoreCase(exchange.getRequestMethod())) {

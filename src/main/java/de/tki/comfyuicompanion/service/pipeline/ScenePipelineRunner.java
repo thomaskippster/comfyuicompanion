@@ -5,6 +5,10 @@ import de.tki.comfyuicompanion.service.IComfyLifecycleService;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.impl.EnvironmentBootstrapperImpl;
 import de.tki.comfyuicompanion.service.impl.ProcessTracker;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoHardwareTier;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoQualitySettings;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoQualitySettingsHolder;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoStageWorkflowFactory;
 import de.tki.comfyuicompanion.service.pipeline.strategy.IVideoModelStrategy;
 import de.tki.comfyuicompanion.service.pipeline.strategy.VideoModelStrategyRegistry;
 import org.json.JSONObject;
@@ -178,7 +182,13 @@ public class ScenePipelineRunner {
                 boolean wanNodesAvailable = inspectionClient.isNodeClassAvailable(serverUrl, "WanImageToVideo");
                 boolean hasWanModels = workflowBuilder.isWanSetupComplete(availableUnets, availableClips, availableVaes);
 
-                JSONObject workflowJson = determineWorkflow(
+                VideoQualitySettings quality = VideoQualitySettingsHolder.current();
+                boolean qualityBase = quality.qualityBaseEnabled();
+                JSONObject workflowJson = qualityBase
+                        ? (quality.tier() == VideoHardwareTier.CPU_ONLY
+                            ? VideoStageWorkflowFactory.still(scene, seed, filenamePrefix).workflow()
+                            : VideoStageWorkflowFactory.base(scene, quality, seed, filenamePrefix).workflow())
+                        : determineWorkflow(
                         serverUrl, scene, speakerImage, seed, filenamePrefix,
                         availableUnets, availableCheckpoints, availableClips, availableVaes,
                         wanNodesAvailable, hasWanModels);
@@ -186,7 +196,7 @@ public class ScenePipelineRunner {
                 workflowBuilder.sanitizeWorkflow(workflowJson, serverUrl);
 
                 ComfyJobPollingService.ComfyOutputRef outputRef = null;
-                boolean isWanAttempt = (wanNodesAvailable && hasWanModels);
+                boolean isWanAttempt = qualityBase || (wanNodesAvailable && hasWanModels);
 
                 try {
                     String promptId = jobPollingService.submitPrompt(serverUrl, workflowJson);
@@ -231,6 +241,7 @@ public class ScenePipelineRunner {
                 float fps = 24.0f;
 
                 if (rawOutputFile != null && rawOutputFile.exists()) {
+                    rawOutputFile = runQualityFollowUps(serverUrl, scene, seed, filenamePrefix, quality, outputRef, rawOutputFile);
                     mediaPostProcessor.postProcessMedia(rawOutputFile, scene, finalVideoFile, duration, fps, overrideTracker);
                     scene.setVideoPath(finalVideoFile.getAbsolutePath());
                     return finalVideoFile;
@@ -255,6 +266,87 @@ public class ScenePipelineRunner {
                 }
             }
         });
+    }
+
+    /**
+     * Runs the upscale/interpolation and refine prompts after a base video exists.
+     * A failed follow-up keeps the previous file so the scene still finishes.
+     */
+    private File runQualityFollowUps(String serverUrl, Scene scene, long seed, String filenamePrefix,
+                                     VideoQualitySettings quality, ComfyJobPollingService.ComfyOutputRef baseRef,
+                                     File baseFile) {
+        if (quality == null || quality.tier() == VideoHardwareTier.CPU_ONLY) {
+            return baseFile;
+        }
+        if (!quality.upscaleEnabled() && !quality.interpolateEnabled() && !quality.refineEnabled()) {
+            return baseFile;
+        }
+        String source = videoInputName(baseRef, baseFile);
+        if (source == null || !looksLikeVideo(source)) {
+            return baseFile;
+        }
+        File latest = baseFile;
+        String currentName = source;
+        try {
+            if (quality.upscaleEnabled() || quality.interpolateEnabled()) {
+                JSONObject upscale = VideoStageWorkflowFactory.upscaleAndInterpolate(quality, currentName, filenamePrefix).workflow();
+                ComfyJobPollingService.ComfyOutputRef ref = submitAndPoll(serverUrl, upscale, "upscale");
+                File resolved = resolveFollowUp(serverUrl, scene, ref);
+                if (resolved != null) {
+                    latest = resolved;
+                    currentName = videoInputName(ref, resolved);
+                }
+            }
+            if (quality.refineEnabled() && quality.tier() == VideoHardwareTier.STANDARD_16GB && currentName != null) {
+                JSONObject refine = VideoStageWorkflowFactory.refine(scene, quality, seed + 1, currentName, filenamePrefix).workflow();
+                ComfyJobPollingService.ComfyOutputRef ref = submitAndPoll(serverUrl, refine, "refine");
+                File resolved = resolveFollowUp(serverUrl, scene, ref);
+                if (resolved != null) {
+                    latest = resolved;
+                }
+            }
+        } catch (Exception ex) {
+            logger.warn("Quality follow-up stopped ({}). Keeping the previous video.", ex.getMessage());
+        }
+        return latest;
+    }
+
+    private ComfyJobPollingService.ComfyOutputRef submitAndPoll(String serverUrl, JSONObject workflow, String stage) throws Exception {
+        workflowBuilder.sanitizeWorkflow(workflow, serverUrl);
+        String promptId = jobPollingService.submitPrompt(serverUrl, workflow);
+        logger.info("🚀 [ScenePipelineRunner] Submitted {} stage. Prompt ID: {}", stage, promptId);
+        return jobPollingService.pollHistoryForOutput(serverUrl, promptId);
+    }
+
+    private File resolveFollowUp(String serverUrl, Scene scene, ComfyJobPollingService.ComfyOutputRef ref) throws Exception {
+        if (ref == null) {
+            return null;
+        }
+        String comfyOutputPath = configService.getResolvedOutputDir();
+        if (comfyOutputPath == null || comfyOutputPath.isBlank()) {
+            comfyOutputPath = new File("output").getAbsolutePath();
+        }
+        File file = jobPollingService.resolveOutputFile(comfyOutputPath, ref, scene.getSceneId());
+        if (file == null && ref.filename() != null && !ref.filename().isBlank()) {
+            file = jobPollingService.downloadOutput(serverUrl, ref, scene.getSceneId());
+        }
+        return file;
+    }
+
+    private static String videoInputName(ComfyJobPollingService.ComfyOutputRef ref, File file) {
+        if (ref != null && ref.filename() != null && !ref.filename().isBlank()) {
+            if (ref.subfolder() != null && !ref.subfolder().isBlank()) {
+                return ref.subfolder() + "/" + ref.filename();
+            }
+            return ref.filename();
+        }
+        return file != null ? file.getName() : null;
+    }
+
+    private static boolean looksLikeVideo(String name) {
+        String lower = name.toLowerCase();
+        return lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mkv")
+                || lower.endsWith(".gif") || lower.endsWith(".avi") || lower.endsWith(".mov");
     }
 
     /**

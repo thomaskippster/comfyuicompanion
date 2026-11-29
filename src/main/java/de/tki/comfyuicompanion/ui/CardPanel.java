@@ -9,7 +9,7 @@ import java.awt.*;
  */
 public class CardPanel extends JPanel {
 
-    private int cornerRadius = 16;
+    private int cornerRadius = 18;
 
     /**
      * Constructs a new CardPanel with default padding and registers it

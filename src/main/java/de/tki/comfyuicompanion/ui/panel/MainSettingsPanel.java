@@ -2,6 +2,7 @@ package de.tki.comfyuicompanion.ui.panel;
 
 import de.tki.comfyuicompanion.service.IModelArchitectureService;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.util.PlatformUtils;
 import de.tki.comfyuicompanion.ui.CardPanel;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
@@ -234,8 +235,10 @@ public class MainSettingsPanel {
         left.add(Box.createVerticalStrut(10));
         left.add(repairBtn);
         left.add(Box.createVerticalStrut(10));
-        left.add(fixWslBtn);
-        left.add(Box.createVerticalStrut(10));
+        if (PlatformUtils.isWindows()) {
+            left.add(fixWslBtn);
+            left.add(Box.createVerticalStrut(10));
+        }
         left.add(downloadSettingsBtn);
         left.add(Box.createVerticalStrut(10));
         left.add(bridgeBtn);

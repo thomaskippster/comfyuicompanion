@@ -25,6 +25,7 @@ public class PathResolver {
 
     private String comfyUIRoot;
     private final Map<String, List<Path>> extraModelPaths = new HashMap<>();
+    private final Object extraPathsLock = new Object();
     private final de.tki.comfyuicompanion.service.SafePathValidator safePathValidator;
 
     public PathResolver() {
@@ -58,14 +59,21 @@ public class PathResolver {
      * @param path the path
      */
     public void addExtraModelPath(String type, Path path) {
-        extraModelPaths.computeIfAbsent(type.toLowerCase(), k -> new ArrayList<>()).add(path);
+        if (type == null || path == null) {
+            return;
+        }
+        synchronized (extraPathsLock) {
+            extraModelPaths.computeIfAbsent(type.toLowerCase(), k -> new ArrayList<>()).add(path);
+        }
     }
 
     /**
      * Handles the clear extra model paths operation.
      */
     public void clearExtraModelPaths() {
-        extraModelPaths.clear();
+        synchronized (extraPathsLock) {
+            extraModelPaths.clear();
+        }
     }
 
     /**
@@ -74,6 +82,12 @@ public class PathResolver {
      * @return the List<Path> result
      */
     public List<Path> getModelPaths(String type) {
+        synchronized (extraPathsLock) {
+            return collectModelPaths(type);
+        }
+    }
+
+    private List<Path> collectModelPaths(String type) {
         List<Path> paths = new ArrayList<>();
         if (type == null) return paths;
         
@@ -115,7 +129,13 @@ public class PathResolver {
     }
 
     public Map<String, List<Path>> getAllExtraModelPaths() {
-        return new HashMap<>(extraModelPaths);
+        synchronized (extraPathsLock) {
+            Map<String, List<Path>> copy = new HashMap<>();
+            for (Map.Entry<String, List<Path>> entry : extraModelPaths.entrySet()) {
+                copy.put(entry.getKey(), List.copyOf(entry.getValue()));
+            }
+            return copy;
+        }
     }
 
     /**

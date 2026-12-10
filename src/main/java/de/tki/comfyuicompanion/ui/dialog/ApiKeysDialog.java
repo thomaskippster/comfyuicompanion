@@ -1,6 +1,7 @@
 package de.tki.comfyuicompanion.ui.dialog;
 
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.ui.SecretField;
 import de.tki.comfyuicompanion.ui.StandardDialog;
 
 import javax.swing.*;
@@ -44,7 +45,7 @@ final class ApiKeysDialog {
 
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 5, 0);
-        JTextField civitaiApiKeyField = new JTextField(configService.getCivitaiApiKey());
+        JPasswordField civitaiApiKeyField = SecretField.create(configService.getCivitaiApiKey());
         panel.add(civitaiApiKeyField, gbc);
 
         gbc.gridy++;
@@ -60,7 +61,7 @@ final class ApiKeysDialog {
 
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 5, 0);
-        JTextField hfTokenField = new JTextField(configService.getHfToken());
+        JPasswordField hfTokenField = SecretField.create(configService.getHfToken());
         panel.add(hfTokenField, gbc);
 
         gbc.gridy++;
@@ -97,7 +98,7 @@ final class ApiKeysDialog {
         panel.add(new JLabel("ElevenLabs API Key (if using ComfyUI ElevenLabs):"), gbc);
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 10, 0);
-        JTextField elevenLabsApiKeyField = new JTextField(configService.getElevenLabsApiKey());
+        JPasswordField elevenLabsApiKeyField = SecretField.create(configService.getElevenLabsApiKey());
         panel.add(elevenLabsApiKeyField, gbc);
 
         gbc.gridy++;
@@ -187,9 +188,9 @@ final class ApiKeysDialog {
         JButton save = new JButton("Save");
         save.putClientProperty("JButton.buttonType", "accent");
         save.addActionListener(e -> {
-            configService.setCivitaiApiKey(civitaiApiKeyField.getText().trim());
-            configService.setHfToken(hfTokenField.getText().trim());
-            configService.setElevenLabsApiKey(elevenLabsApiKeyField.getText().trim());
+            configService.setCivitaiApiKey(SecretField.value(civitaiApiKeyField));
+            configService.setHfToken(SecretField.value(hfTokenField));
+            configService.setElevenLabsApiKey(SecretField.value(elevenLabsApiKeyField));
             configService.setElevenLabsVoiceId(elevenLabsVoiceField.getText().trim());
             configService.setTtsProvider((String) ttsProviderCombo.getSelectedItem());
             configService.setPiperPath(piperPathField.getText().trim());

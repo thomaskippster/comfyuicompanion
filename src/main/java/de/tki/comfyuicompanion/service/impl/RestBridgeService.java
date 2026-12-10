@@ -194,7 +194,12 @@ public class RestBridgeService {
      * @return Mono publishing the structured templates JsonNode
      */
     public Mono<JsonNode> getTemplatesIndex(String requestedBaseUrl, WebClient webClient, ObjectMapper objectMapper) {
-        String baseUrl = (requestedBaseUrl != null && !requestedBaseUrl.isBlank())
+        final boolean callerProvidedBase = requestedBaseUrl != null && !requestedBaseUrl.isBlank();
+        if (callerProvidedBase && !proxyUrlValidator.isValidProxyUrl(requestedBaseUrl)) {
+            return Mono.error(new IllegalArgumentException("baseUrl must be an http(s) loopback URL"));
+        }
+
+        String baseUrl = callerProvidedBase
                 ? requestedBaseUrl
                 : resolveComfyUIUrl();
 

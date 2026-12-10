@@ -1,6 +1,8 @@
 package de.tki.comfyuicompanion.ui.dialog;
 
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.ui.GradientButton;
+import de.tki.comfyuicompanion.ui.SecretField;
 import de.tki.comfyuicompanion.ui.StandardDialog;
 
 import javax.swing.*;
@@ -17,6 +19,10 @@ public final class ApiKeysSettingsDialog {
     }
 
     /**
+     * @param parent        the parent frame
+     * @param configService configuration service for reading and saving credentials
+     * @param onSaved       callback executed when settings are successfully saved
+     */
     public static void showApiKeysDialog(JFrame parent, ConfigService configService, Runnable onSaved) {
         showApiKeysDialog((Window) parent, configService, onSaved);
     }
@@ -51,7 +57,7 @@ public final class ApiKeysSettingsDialog {
 
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 5, 0);
-        JTextField civitaiApiKeyField = new JTextField(configService.getCivitaiApiKey());
+        JPasswordField civitaiApiKeyField = SecretField.create(configService.getCivitaiApiKey());
         panel.add(civitaiApiKeyField, gbc);
 
         gbc.gridy++;
@@ -67,7 +73,7 @@ public final class ApiKeysSettingsDialog {
 
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 5, 0);
-        JTextField hfTokenField = new JTextField(configService.getHfToken());
+        JPasswordField hfTokenField = SecretField.create(configService.getHfToken());
         panel.add(hfTokenField, gbc);
 
         gbc.gridy++;
@@ -104,7 +110,7 @@ public final class ApiKeysSettingsDialog {
         panel.add(new JLabel("ElevenLabs API Key (if using ComfyUI ElevenLabs):"), gbc);
         gbc.gridy++;
         gbc.insets = new Insets(0, 0, 10, 0);
-        JTextField elevenLabsApiKeyField = new JTextField(configService.getElevenLabsApiKey());
+        JPasswordField elevenLabsApiKeyField = SecretField.create(configService.getElevenLabsApiKey());
         panel.add(elevenLabsApiKeyField, gbc);
 
         gbc.gridy++;
@@ -191,12 +197,11 @@ public final class ApiKeysSettingsDialog {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         JButton cancel = new JButton("Cancel");
         cancel.addActionListener(e -> dialog.dispose());
-        JButton save = new JButton("Save");
-        save.putClientProperty("JButton.buttonType", "accent");
+        JButton save = new GradientButton("Save");
         save.addActionListener(e -> {
-            configService.setCivitaiApiKey(civitaiApiKeyField.getText().trim());
-            configService.setHfToken(hfTokenField.getText().trim());
-            configService.setElevenLabsApiKey(elevenLabsApiKeyField.getText().trim());
+            configService.setCivitaiApiKey(SecretField.value(civitaiApiKeyField));
+            configService.setHfToken(SecretField.value(hfTokenField));
+            configService.setElevenLabsApiKey(SecretField.value(elevenLabsApiKeyField));
             configService.setElevenLabsVoiceId(elevenLabsVoiceField.getText().trim());
             configService.setTtsProvider((String) ttsProviderCombo.getSelectedItem());
             configService.setPiperPath(piperPathField.getText().trim());

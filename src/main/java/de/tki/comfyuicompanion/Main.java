@@ -231,7 +231,6 @@ public class Main extends JFrame {
             requestFocus();
         }));
 
-        if (configService != null && configService.isUnlocked()) restBridge.setApiToken(configService.getApiToken());
         restBridge.startServer();
 
         lifecycleHandler = new MainWindowLifecycleHandler(this, configService, downloadManager, lifecycleService, 
@@ -240,6 +239,11 @@ public class Main extends JFrame {
 
         boolean unlocked = appLifecycleManager.unlockDefaultVault();
         if (!unlocked) System.exit(0);
+
+        // Arm bridge auth only after the vault is unlocked so the generated/stored api_token is available.
+        if (configService != null) {
+            restBridge.setApiToken(configService.getApiToken());
+        }
 
         setupTheme(configService != null && configService.isDarkMode());
 

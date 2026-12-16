@@ -276,6 +276,10 @@ public class Main extends JFrame {
                         if (uiComponents.dashboardPanelCoordinator != null) {
                             uiComponents.dashboardPanelCoordinator.updateHardwareUI(stats);
                         }
+                        if (animeCompanion != null && stats != null) {
+                            animeCompanion.noteHardware(stats.vramTotal, stats.ramTotal, stats.hasNvidia);
+                            animeCompanion.noteRendering(processController != null && processController.isRunning());
+                        }
                     }));
                 }
 
@@ -353,6 +357,38 @@ public class Main extends JFrame {
                     public void openVideoSetup() { showVideoArchitectAutoconfigDialog(); }
                     @Override
                     public void openDownloads() { selectMainTab("Download Manager"); }
+                    @Override
+                    public void openImageLab() { selectMainTab("Image Lab"); }
+                    @Override
+                    public void openVideoTab() { selectMainTab("Video Architect (Beta)"); }
+                    @Override
+                    public void openWorkflowHub() { selectMainTab("Workflow Hub"); }
+                    @Override
+                    public void openDashboard() { selectMainTab("Dashboard"); }
+                    @Override
+                    public void openGallery() { selectMainTab("Output Gallery"); }
+                    @Override
+                    public void openUpdates() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.AutoUpdaterDialog(Main.this, updaterService).setVisible(true);
+                    }
+                    @Override
+                    public void openSnapshots() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.dialog.SnapshotRollbackDialog(Main.this,
+                                new de.tki.comfyuicompanion.service.impl.CustomNodeSnapshotService(configService)).setVisible(true);
+                    }
+                    @Override
+                    public void openStorage() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.DeduplicationDialog(Main.this, configService, modelValidator, hashRegistry).setVisible(true);
+                    }
+                    @Override
+                    public void openModelUpdates() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.ModelUpdateCheckerDialog(Main.this, configService, hashRegistry,
+                                modelValidator, civitaiService, downloadManager).setVisible(true);
+                    }
                 });
         animeCompanion.setVisibilityListener(enabled -> {
             if (uiComponents != null && uiComponents.settingsPanelCoordinator != null

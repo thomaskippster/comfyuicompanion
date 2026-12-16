@@ -7,7 +7,11 @@ import de.tki.comfyuicompanion.service.companion.CompanionActionRouter;
 import de.tki.comfyuicompanion.service.companion.CompanionEnvironmentProbe;
 import de.tki.comfyuicompanion.service.companion.CompanionHint;
 import de.tki.comfyuicompanion.service.companion.CompanionLanguageModel;
+import de.tki.comfyuicompanion.service.companion.CompanionSetupAssembler;
 import de.tki.comfyuicompanion.service.companion.CompanionSnapshot;
+import de.tki.comfyuicompanion.service.companion.RankedHint;
+import de.tki.comfyuicompanion.service.companion.CompanionLearning;
+import de.tki.comfyuicompanion.service.companion.SetupSnapshot;
 import de.tki.comfyuicompanion.service.companion.CompanionSnoozeStore;
 import de.tki.comfyuicompanion.service.companion.LocalCompanionLlm;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
@@ -18,6 +22,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
+import java.awt.Frame;
 import java.awt.BorderLayout;
 import java.awt.Container;
 import java.awt.event.WindowAdapter;
@@ -51,10 +56,15 @@ public final class AnimeCompanionController {
     });
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AnimeCompanionPanel panel;
+    private final MiraOverlay overlay;
+    private final CompanionLearning learning = new CompanionLearning();
     private volatile CompanionSnapshot latest = CompanionSnapshot.ready();
-    private volatile CompanionHint suggestion;
-    private volatile List<CompanionHint> setupHints = List.of();
+    private volatile List<RankedHint> ranked = List.of();
     private volatile boolean checked;
+    private volatile Integer lastVramGb;
+    private volatile Integer lastRamGb;
+    private volatile Boolean lastCpuOnly;
+    private volatile boolean rendering;
     private long gitCheckedAt;
     private boolean gitAvailable = true;
 
@@ -69,11 +79,17 @@ public final class AnimeCompanionController {
         this.panel = new AnimeCompanionPanel(new AnimeCompanionPanel.Listener() {
             @Override
             public void onAction(CompanionAction action) {
+                if (panel.currentHint() != null) {
+                    learning.accept(panel.currentHint().id());
+                    persistLearning();
+                }
                 router.run(action, targets);
             }
 
             @Override
             public void onSnooze(String hintId) {
+                learning.dismiss(hintId);
+                persistLearning();
                 snooze.snooze(hintId, System.currentTimeMillis() + SNOOZE_MS);
                 persistSnooze();
                 publish();
@@ -88,6 +104,7 @@ public final class AnimeCompanionController {
             public void onMinimalChanged(boolean minimal) {
                 saveMinimal(minimal);
                 panel.applyPreferences(minimal, scale(), left());
+                overlay.setMinimal(minimal);
             }
 
             @Override
@@ -100,10 +117,18 @@ public final class AnimeCompanionController {
             @Override
             public void onSideChanged(boolean left) {
                 saveSide(left);
-                place(left);
+                overlay.setOnLeft(left);
+                overlay.layoutParts();
+            }
+
+            @Override
+            public void onShowAll() {
+                showAll();
             }
         });
+        this.overlay = new MiraOverlay(panel);
         loadSnooze();
+        loadLearning();
     }
 
     public AnimeCompanionPanel panel() {
@@ -114,17 +139,39 @@ public final class AnimeCompanionController {
         if (frame == null) {
             return;
         }
-        Container content = frame.getContentPane();
-        if (!(content.getLayout() instanceof BorderLayout)) {
-            return;
-        }
         panel.applyPreferences(minimal(), scale(), left());
-        content.add(panel, left() ? BorderLayout.WEST : BorderLayout.EAST);
-        panel.setVisible(enabled());
+        overlay.setOnLeft(left());
+        overlay.setMinimal(minimal());
+        overlay.setAnimations(animations());
+        overlay.setReduceMotion(reduceMotion());
+        overlay.setWalkAlongBottom(walkAlongBottom());
+        frame.setGlassPane(overlay);
+        overlay.setVisible(enabled());
+        frame.addWindowFocusListener(new java.awt.event.WindowFocusListener() {
+            @Override
+            public void windowGainedFocus(WindowEvent e) {
+                overlay.setWindowActive(true);
+            }
+
+            @Override
+            public void windowLostFocus(WindowEvent e) {
+                overlay.setWindowActive(false);
+            }
+        });
         frame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
                 stop();
+            }
+
+            @Override
+            public void windowIconified(WindowEvent e) {
+                overlay.setWindowActive(false);
+            }
+
+            @Override
+            public void windowDeiconified(WindowEvent e) {
+                overlay.setWindowActive(true);
             }
         });
         scheduler.schedule(this::refreshChecks, 2, TimeUnit.SECONDS);
@@ -142,8 +189,7 @@ public final class AnimeCompanionController {
         if (configService != null) {
             configService.setAnimeCompanionEnabled(enabled);
         }
-        panel.setVisible(enabled);
-        revalidateParent();
+        overlay.setVisible(enabled);
         if (visibilityListener != null) {
             visibilityListener.accept(enabled);
         }
@@ -155,7 +201,23 @@ public final class AnimeCompanionController {
 
     public void stop() {
         scheduler.shutdownNow();
+        overlay.setAnimationRunning(false);
         panel.setAnimationRunning(false);
+    }
+
+    public void noteHardware(long vramBytes, long ramBytes, boolean nvidiaPresent) {
+        if (vramBytes > 0) {
+            lastVramGb = (int) Math.max(1, vramBytes / (1024L * 1024L * 1024L));
+        }
+        if (ramBytes > 0) {
+            lastRamGb = (int) Math.max(1, ramBytes / (1024L * 1024L * 1024L));
+        }
+        lastCpuOnly = !nvidiaPresent || vramBytes <= 0;
+    }
+
+    public void noteRendering(boolean rendering) {
+        this.rendering = rendering;
+        overlay.setPaused(rendering);
     }
 
     void refreshChecks() {
@@ -165,7 +227,8 @@ public final class AnimeCompanionController {
         try {
             latest = probe.inspect(configService, gitAvailable());
             checked = true;
-            setupHints = advisor.evaluate(latest, snooze, System.currentTimeMillis());
+            SetupSnapshot setup = CompanionSetupAssembler.assemble(latest, configService, lastVramGb, lastRamGb, lastCpuOnly, rendering);
+            ranked = advisor.rank(setup, learning, snooze, System.currentTimeMillis());
             SwingUtilities.invokeLater(this::publish);
         } catch (RuntimeException ex) {
             logger.debug("Companion check skipped: {}", ex.getMessage());
@@ -175,11 +238,11 @@ public final class AnimeCompanionController {
     }
 
     void refreshSuggestion() {
-        if (!checked || !busy.compareAndSet(false, true)) {
+        if (!checked || rendering || !busy.compareAndSet(false, true)) {
             return;
         }
         try {
-            suggestion = improver.suggest(latest, languageModel);
+            ranked = advisor.phraseTop(ranked, languageModel, !rendering);
             SwingUtilities.invokeLater(this::publish);
         } catch (RuntimeException ex) {
             logger.debug("Companion suggestion skipped: {}", ex.getMessage());
@@ -189,22 +252,31 @@ public final class AnimeCompanionController {
     }
 
     private void publish() {
-        if (!panel.isVisible()) {
+        if (!overlay.isVisible()) {
             return;
         }
-        long now = System.currentTimeMillis();
-        List<CompanionHint> hints = setupHints.stream()
-                .filter(hint -> !snooze.isSnoozed(hint.id(), now))
-                .toList();
-        if (!hints.isEmpty()) {
-            panel.present(hints.get(0), hints.size() - 1);
-            return;
-        }
-        if (suggestion != null && !snooze.isSnoozed(suggestion.id(), now)) {
-            panel.present(suggestion, 0);
+        if (!ranked.isEmpty()) {
+            panel.present(ranked.get(0).hint(), Math.max(0, ranked.size() - 1));
             return;
         }
         panel.presentIdle();
+    }
+
+    private void showAll() {
+        java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor(overlay);
+        Frame frame = window instanceof Frame owner ? owner : null;
+        CompanionSuggestionListDialog dialog = new CompanionSuggestionListDialog(frame, ranked, hint -> {
+            learning.accept(hint.hint().id());
+            persistLearning();
+            router.run(hint.hint().action(), targets);
+        }, hint -> {
+            learning.dismiss(hint.hint().id());
+            persistLearning();
+            snooze.snooze(hint.hint().id(), System.currentTimeMillis() + SNOOZE_MS);
+            persistSnooze();
+            publish();
+        });
+        dialog.setVisible(true);
     }
 
     private boolean gitAvailable() {
@@ -261,6 +333,18 @@ public final class AnimeCompanionController {
         return configService != null && "WEST".equalsIgnoreCase(configService.getAnimeCompanionSide());
     }
 
+    private boolean animations() {
+        return configService == null || configService.isAnimeCompanionAnimations();
+    }
+
+    private boolean reduceMotion() {
+        return configService != null && configService.isAnimeCompanionReduceMotion();
+    }
+
+    private boolean walkAlongBottom() {
+        return configService == null || configService.isAnimeCompanionWalkAlongBottom();
+    }
+
     private void saveMinimal(boolean minimal) {
         if (configService != null) {
             configService.setAnimeCompanionMinimal(minimal);
@@ -301,5 +385,41 @@ public final class AnimeCompanionController {
         }
         snooze.dropExpired(System.currentTimeMillis());
         configService.setAnimeCompanionSnoozeJson(new JSONObject(snooze.snapshot()).toString());
+    }
+
+    private void loadLearning() {
+        if (configService == null) {
+            return;
+        }
+        try {
+            JSONObject json = new JSONObject(configService.getAnimeCompanionLearningJson());
+            java.util.Map<String, Integer> dismissed = new java.util.HashMap<>();
+            JSONObject counts = json.optJSONObject("dismissed");
+            if (counts != null) {
+                for (String key : counts.keySet()) {
+                    dismissed.put(key, counts.optInt(key));
+                }
+            }
+            java.util.Set<String> accepted = new java.util.HashSet<>();
+            org.json.JSONArray array = json.optJSONArray("accepted");
+            if (array != null) {
+                for (int i = 0; i < array.length(); i++) {
+                    accepted.add(array.optString(i));
+                }
+            }
+            learning.load(dismissed, accepted);
+        } catch (RuntimeException ex) {
+            logger.debug("Companion learning reset: {}", ex.getMessage());
+        }
+    }
+
+    private void persistLearning() {
+        if (configService == null) {
+            return;
+        }
+        JSONObject json = new JSONObject();
+        json.put("dismissed", new JSONObject(learning.dismissedCounts()));
+        json.put("accepted", new org.json.JSONArray(learning.acceptedIds()));
+        configService.setAnimeCompanionLearningJson(json.toString());
     }
 }

@@ -227,6 +227,24 @@ public class MainSettingsPanel {
             }
         });
 
+        JCheckBox companionMotionCheck = new JCheckBox("Mira animieren");
+        companionMotionCheck.setFont(checkFont);
+        companionMotionCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        companionMotionCheck.setSelected(configService.isAnimeCompanionAnimations());
+        companionMotionCheck.addActionListener(e -> configService.setAnimeCompanionAnimations(companionMotionCheck.isSelected()));
+
+        JCheckBox companionReduceCheck = new JCheckBox("Mira: weniger Bewegung");
+        companionReduceCheck.setFont(checkFont);
+        companionReduceCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        companionReduceCheck.setSelected(configService.isAnimeCompanionReduceMotion());
+        companionReduceCheck.addActionListener(e -> configService.setAnimeCompanionReduceMotion(companionReduceCheck.isSelected()));
+
+        JCheckBox companionWalkCheck = new JCheckBox("Mira läuft am unteren Rand");
+        companionWalkCheck.setFont(checkFont);
+        companionWalkCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        companionWalkCheck.setSelected(configService.isAnimeCompanionWalkAlongBottom());
+        companionWalkCheck.addActionListener(e -> configService.setAnimeCompanionWalkAlongBottom(companionWalkCheck.isSelected()));
+
         checksPanel.add(backgroundCheck);
         checksPanel.add(Box.createVerticalStrut(8));
         checksPanel.add(shutdownCheck);
@@ -246,6 +264,12 @@ public class MainSettingsPanel {
         checksPanel.add(blueprintGalleryCheck);
         checksPanel.add(Box.createVerticalStrut(8));
         checksPanel.add(companionCheck);
+        checksPanel.add(Box.createVerticalStrut(8));
+        checksPanel.add(companionMotionCheck);
+        checksPanel.add(Box.createVerticalStrut(8));
+        checksPanel.add(companionReduceCheck);
+        checksPanel.add(Box.createVerticalStrut(8));
+        checksPanel.add(companionWalkCheck);
 
         left.add(pathsHeader);
         left.add(Box.createVerticalStrut(20));

@@ -351,6 +351,42 @@ public class ConfigService implements IConfigService {
         savePersistentSettings();
     }
 
+    public synchronized boolean isAnimeCompanionAnimations() {
+        return persistentSettings.optBoolean("anime_companion_animations", true);
+    }
+
+    public synchronized void setAnimeCompanionAnimations(boolean enabled) {
+        persistentSettings.put("anime_companion_animations", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionReduceMotion() {
+        return persistentSettings.optBoolean("anime_companion_reduce_motion", false);
+    }
+
+    public synchronized void setAnimeCompanionReduceMotion(boolean enabled) {
+        persistentSettings.put("anime_companion_reduce_motion", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionWalkAlongBottom() {
+        return persistentSettings.optBoolean("anime_companion_walk_bottom", true);
+    }
+
+    public synchronized void setAnimeCompanionWalkAlongBottom(boolean enabled) {
+        persistentSettings.put("anime_companion_walk_bottom", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized String getAnimeCompanionLearningJson() {
+        return persistentSettings.optString("anime_companion_learning", "{}");
+    }
+
+    public synchronized void setAnimeCompanionLearningJson(String json) {
+        persistentSettings.put("anime_companion_learning", json == null || json.isBlank() ? "{}" : json);
+        savePersistentSettings();
+    }
+
     /**
      * Checks if the Civitai Model Hub gallery tab is enabled. Defaults to false.
      *

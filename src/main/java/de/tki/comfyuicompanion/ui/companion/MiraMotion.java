@@ -1,0 +1,152 @@
+package de.tki.comfyuicompanion.ui.companion;
+
+/**
+ * Idle, walk, hop, jump, wave and talk. The clock is pure so tests can step it without Swing.
+ */
+public final class MiraMotion {
+
+    public enum Pose {
+        IDLE, WALK, HOP, JUMP, WAVE, TALK
+    }
+
+    private Pose pose = Pose.IDLE;
+    private int poseTicks;
+    private int cooldown;
+    private double walk;
+    private int walkDir = 1;
+    private int blinkTicks;
+    private int blinkCooldown = 40;
+    private int salt;
+
+    public void tick(boolean reduceMotion, boolean talking, boolean paused) {
+        if (paused) {
+            return;
+        }
+        if (reduceMotion) {
+            pose = talking ? Pose.TALK : Pose.IDLE;
+            poseTicks++;
+            blinkCooldown--;
+            if (blinkCooldown <= 0) {
+                blinkTicks = 2;
+                blinkCooldown = 90;
+            } else if (blinkTicks > 0) {
+                blinkTicks--;
+            }
+            return;
+        }
+        if (talking && pose != Pose.WAVE && pose != Pose.JUMP) {
+            if (pose != Pose.TALK) {
+                pose = Pose.TALK;
+                poseTicks = 0;
+            } else {
+                poseTicks++;
+            }
+            advanceBlink();
+            return;
+        }
+        poseTicks++;
+        if (pose == Pose.WALK) {
+            walk += 0.012 * walkDir;
+            if (walk >= 1) {
+                walk = 1;
+                walkDir = -1;
+            } else if (walk <= 0) {
+                walk = 0;
+                walkDir = 1;
+            }
+        }
+        if (poseTicks > duration(pose) && cooldown <= 0) {
+            pose = nextPose();
+            poseTicks = 0;
+            cooldown = pose == Pose.JUMP ? 80 : 24;
+        } else if (cooldown > 0) {
+            cooldown--;
+        }
+        advanceBlink();
+    }
+
+    public void waveOnce() {
+        pose = Pose.WAVE;
+        poseTicks = 0;
+        cooldown = 50;
+    }
+
+    public Pose pose() {
+        return pose;
+    }
+
+    public double walkPosition() {
+        return walk;
+    }
+
+    public double lift() {
+        if (pose == Pose.JUMP) {
+            double t = Math.min(1, poseTicks / 28.0);
+            return Math.sin(t * Math.PI);
+        }
+        if (pose == Pose.HOP) {
+            double t = Math.min(1, poseTicks / 18.0);
+            return Math.sin(t * Math.PI) * 0.45;
+        }
+        return 0;
+    }
+
+    public double squashX() {
+        double lift = lift();
+        if (pose == Pose.JUMP || pose == Pose.HOP) {
+            return lift > 0.2 ? 0.94 : 1.06;
+        }
+        if (pose == Pose.IDLE) {
+            return 1.0 + Math.sin(poseTicks / 14.0) * 0.012;
+        }
+        return 1.0;
+    }
+
+    public double squashY() {
+        double sx = squashX();
+        return pose == Pose.IDLE ? 1.0 + Math.sin(poseTicks / 14.0) * 0.015 : 1.0 / sx;
+    }
+
+    public boolean blinking() {
+        return blinkTicks > 0 && pose != Pose.TALK && pose != Pose.JUMP;
+    }
+
+    public boolean mouthOpen() {
+        return pose == Pose.TALK && (poseTicks / 6) % 2 == 0;
+    }
+
+    private void advanceBlink() {
+        if (blinkTicks > 0) {
+            blinkTicks--;
+            return;
+        }
+        blinkCooldown--;
+        if (blinkCooldown <= 0 && pose == Pose.IDLE) {
+            blinkTicks = 3;
+            blinkCooldown = 70 + (salt++ % 20);
+        }
+    }
+
+    private int sequence;
+
+    private Pose nextPose() {
+        sequence = (sequence + 1) % 5;
+        return switch (sequence) {
+            case 1, 4 -> Pose.WALK;
+            case 2 -> Pose.HOP;
+            case 3 -> Pose.JUMP;
+            default -> Pose.IDLE;
+        };
+    }
+
+    private static int duration(Pose pose) {
+        return switch (pose) {
+            case WALK -> 90;
+            case HOP -> 18;
+            case JUMP -> 28;
+            case WAVE -> 36;
+            case TALK -> 1_000;
+            case IDLE -> 50;
+        };
+    }
+}

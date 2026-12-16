@@ -41,6 +41,8 @@ public class AnimeCompanionPanel extends JPanel {
         void onScaleChanged(int percent);
 
         void onSideChanged(boolean left);
+
+        void onShowAll();
     }
 
     private final Listener listener;
@@ -54,10 +56,14 @@ public class AnimeCompanionPanel extends JPanel {
     private final JComboBox<String> scaleBox = new JComboBox<>(new String[]{"Klein", "Normal", "Groß"});
     private final JComboBox<String> sideBox = new JComboBox<>(new String[]{"Rechts", "Links"});
     private final JPanel controls = new JPanel();
+    private JPanel headerPanel;
     private CompanionHint current;
     private boolean minimal;
     private int scalePercent = 100;
     private boolean adjusting;
+    private boolean overlayMode;
+    private String fullMessage = "";
+    private int shownChars;
 
     public AnimeCompanionPanel(Listener listener) {
         this.listener = listener;
@@ -78,6 +84,7 @@ public class AnimeCompanionPanel extends JPanel {
             }
         });
         JPanel header = new JPanel(new BorderLayout());
+        headerPanel = header;
         header.setOpaque(false);
         JPanel titles = new JPanel();
         titles.setOpaque(false);
@@ -117,6 +124,22 @@ public class AnimeCompanionPanel extends JPanel {
         buttons.add(actionButton);
         buttons.add(Box.createHorizontalStrut(8));
         buttons.add(laterButton);
+        JButton allButton = new JButton("Alle Vorschläge");
+        allButton.setName("companionAll");
+        allButton.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        allButton.addActionListener(e -> {
+            if (listener != null) {
+                listener.onShowAll();
+            }
+        });
+        JPanel buttonStack = new JPanel();
+        buttonStack.setOpaque(false);
+        buttonStack.setLayout(new BoxLayout(buttonStack, BoxLayout.Y_AXIS));
+        buttonStack.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        buttons.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        buttonStack.add(buttons);
+        buttonStack.add(Box.createVerticalStrut(4));
+        buttonStack.add(allButton);
 
         more.setFont(new Font("SansSerif", Font.PLAIN, 11));
 
@@ -126,7 +149,7 @@ public class AnimeCompanionPanel extends JPanel {
         bubble.add(title);
         bubble.add(message);
         bubble.add(Box.createVerticalStrut(6));
-        bubble.add(buttons);
+        bubble.add(buttonStack);
         bubble.add(Box.createVerticalStrut(4));
         bubble.add(more);
 
@@ -174,8 +197,10 @@ public class AnimeCompanionPanel extends JPanel {
             return;
         }
         title.setText(hint.title());
-        message.setText(hint.message());
-        message.setPreferredSize(new Dimension(230, 78));
+        fullMessage = hint.message() == null ? "" : hint.message();
+        shownChars = overlayMode ? 0 : fullMessage.length();
+        message.setText(fullMessage.substring(0, shownChars));
+        message.setPreferredSize(new Dimension(overlayMode ? 210 : 230, overlayMode ? 54 : 78));
         character.setMood(hint.mood());
         boolean hasAction = hint.action() != null && hint.action() != CompanionAction.NONE
                 && hint.actionLabel() != null && !hint.actionLabel().isBlank();
@@ -190,8 +215,10 @@ public class AnimeCompanionPanel extends JPanel {
     public void presentIdle() {
         current = null;
         title.setText("Alles ruhig");
-        message.setText("Ich bleibe hier und schaue ab und zu nach Installation, Bridge und Modellen.");
-        message.setPreferredSize(new Dimension(230, 78));
+        fullMessage = "Ich bleibe am Rand und schaue ab und zu nach Installation, Bridge und Modellen.";
+        shownChars = fullMessage.length();
+        message.setText(fullMessage);
+        message.setPreferredSize(new Dimension(overlayMode ? 210 : 230, overlayMode ? 54 : 78));
         character.setMood(CompanionMood.HAPPY);
         actionButton.setVisible(false);
         laterButton.setVisible(false);
@@ -208,12 +235,45 @@ public class AnimeCompanionPanel extends JPanel {
             minimalBox.setSelected(minimal);
             scaleBox.setSelectedIndex(this.scalePercent >= 120 ? 2 : this.scalePercent <= 90 ? 0 : 1);
             sideBox.setSelectedIndex(left ? 1 : 0);
-            controls.setVisible(!minimal);
+            controls.setVisible(!minimal && !overlayMode);
             applySize();
         } finally {
             adjusting = false;
         }
         revalidate();
+    }
+
+    public void useOverlayChrome() {
+        overlayMode = true;
+        character.setVisible(false);
+        controls.setVisible(false);
+        if (headerPanel != null) {
+            headerPanel.setVisible(false);
+        }
+        message.setRows(3);
+        setPreferredSize(new Dimension(248, 176));
+        setMaximumSize(new Dimension(260, 190));
+        revalidate();
+    }
+
+    public void revealTick(boolean instant) {
+        if (fullMessage.isEmpty()) {
+            return;
+        }
+        if (instant || shownChars >= fullMessage.length()) {
+            shownChars = fullMessage.length();
+        } else {
+            shownChars = Math.min(fullMessage.length(), shownChars + 2);
+        }
+        message.setText(fullMessage.substring(0, shownChars));
+    }
+
+    public boolean isTalking() {
+        return current != null;
+    }
+
+    public CompanionHint currentHint() {
+        return current;
     }
 
     public void refreshTheme() {

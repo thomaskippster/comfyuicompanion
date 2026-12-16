@@ -1,40 +1,42 @@
 Anime Companion asset pipeline
 ================================
 
-Mira is an original character (short plum-violet hair, one teal streak, lilac hoodie,
-silver headphones, teal comet pin). She is not based on a copyrighted character.
+Mira is an original character: short plum-violet hair, one teal streak, lilac hoodie,
+silver headphones, teal comet pin, dark leggings, white sneakers.
+She is not based on a copyrighted character.
 
-Drop-in frames (replace the bundled JPGs, keep the file names):
+Full-body frames used by the overlay (magenta #FF00FF is removed at load):
 
-  src/main/resources/companion/mira-idle.jpg      open eyes, calm
-  src/main/resources/companion/mira-blink.jpg     eyes closed, same pose
-  src/main/resources/companion/mira-happy.jpg     smile
-  src/main/resources/companion/mira-thinking.jpg  hand near chin or upward glance
-  src/main/resources/companion/mira-warning.jpg   concerned, slight frown
+  src/main/resources/companion/mira-full-idle.jpg
+  src/main/resources/companion/mira-full-walk-a.jpg
+  src/main/resources/companion/mira-full-walk-b.jpg
+  src/main/resources/companion/mira-full-jump.jpg
+  src/main/resources/companion/mira-full-wave.jpg
+  src/main/resources/companion/mira-full-talk.jpg
 
-Recommended size: portrait, about 768x1024, plain dark background (#141726).
-The panel clips the image into a rounded frame and breathes/blinks in code.
-If a file is missing, CompanionCharacterView paints a flat placeholder.
+About 720x1280, full figure, centered, flat magenta background, no shadow, no text.
+The app plays them at 30 fps, walks her along the bottom edge, and squashes the jump.
+If a file is missing, a simple drawn puppet is used instead.
 
-Local ComfyUI prompts (no cloud). Use an anime checkpoint you already have,
-832x1216, 28 steps, CFG 5. Keep the same seed for every expression and change
-only the expression line.
+Bust portraits kept for reference:
+
+  mira-idle.jpg mira-blink.jpg mira-happy.jpg mira-thinking.jpg mira-warning.jpg
+
+Local ComfyUI, same seed for every pose, about 768x1344. Use the idle portrait as a reference image.
+Do not send API keys, tokens, or filesystem paths.
 
 Positive:
-original anime character, young woman, short wavy plum violet hair with a single
-teal streak, amber eyes, silver studio headphones around the neck, soft lilac hoodie,
-tiny teal comet pin on the chest, bust portrait, looking slightly to her left,
-clean lineart, soft studio light, plain solid background #141726, no text, no logo
+original anime character Mira, full body head to shoes, short wavy plum violet hair with one teal streak,
+amber eyes, silver headphones around the neck, lilac hoodie, tiny teal comet pin, dark plum leggings,
+white sneakers, centered, plain solid magenta background #FF00FF, no text, no logo, no shadow
 
-Expression lines (swap one in):
-- calm closed-mouth smile, eyes open
-- eyes gently closed, blink, same pose
-- bright open smile, eyes sparkling
-- thoughtful, one hand lightly at her chin, eyes looking up
-- concerned, slightly furrowed brows, small frown
+One pose line:
+- standing idle, arms relaxed, calm smile
+- walking, right leg forward
+- walking, left leg forward
+- small hop, both feet off the ground
+- left arm pointing to the left
+- talking, mouth open, one hand raised
 
 Negative:
-lowres, blurry, extra fingers, text, watermark, logo, famous character, celebrity,
-school uniform, animal ears, nsfw
-
-Do not send API keys, tokens, or filesystem paths to the prompt.
+lowres, blurry, extra fingers, cropped, text, watermark, logo, famous character, nsfw

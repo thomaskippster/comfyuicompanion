@@ -19,6 +19,33 @@ public final class CompanionActionRouter {
         void openVideoSetup();
 
         void openDownloads();
+
+        default void openImageLab() {
+        }
+
+        default void openVideoTab() {
+        }
+
+        default void openWorkflowHub() {
+        }
+
+        default void openDashboard() {
+        }
+
+        default void openGallery() {
+        }
+
+        default void openUpdates() {
+        }
+
+        default void openSnapshots() {
+        }
+
+        default void openStorage() {
+        }
+
+        default void openModelUpdates() {
+        }
     }
 
     public void run(CompanionAction action, Targets targets) {
@@ -33,6 +60,15 @@ public final class CompanionActionRouter {
             case OPEN_API_KEYS -> targets.openApiKeys();
             case OPEN_VIDEO_SETUP -> targets.openVideoSetup();
             case OPEN_DOWNLOADS -> targets.openDownloads();
+            case OPEN_IMAGE_LAB -> targets.openImageLab();
+            case OPEN_VIDEO_TAB -> targets.openVideoTab();
+            case OPEN_WORKFLOW_HUB -> targets.openWorkflowHub();
+            case OPEN_DASHBOARD -> targets.openDashboard();
+            case OPEN_GALLERY -> targets.openGallery();
+            case OPEN_UPDATES -> targets.openUpdates();
+            case OPEN_SNAPSHOTS -> targets.openSnapshots();
+            case OPEN_STORAGE -> targets.openStorage();
+            case OPEN_MODEL_UPDATES -> targets.openModelUpdates();
             case NONE -> {
                 // already returned
             }

@@ -1,0 +1,40 @@
+Anime Companion asset pipeline
+================================
+
+Mira is an original character (short plum-violet hair, one teal streak, lilac hoodie,
+silver headphones, teal comet pin). She is not based on a copyrighted character.
+
+Drop-in frames (replace the bundled JPGs, keep the file names):
+
+  src/main/resources/companion/mira-idle.jpg      open eyes, calm
+  src/main/resources/companion/mira-blink.jpg     eyes closed, same pose
+  src/main/resources/companion/mira-happy.jpg     smile
+  src/main/resources/companion/mira-thinking.jpg  hand near chin or upward glance
+  src/main/resources/companion/mira-warning.jpg   concerned, slight frown
+
+Recommended size: portrait, about 768x1024, plain dark background (#141726).
+The panel clips the image into a rounded frame and breathes/blinks in code.
+If a file is missing, CompanionCharacterView paints a flat placeholder.
+
+Local ComfyUI prompts (no cloud). Use an anime checkpoint you already have,
+832x1216, 28 steps, CFG 5. Keep the same seed for every expression and change
+only the expression line.
+
+Positive:
+original anime character, young woman, short wavy plum violet hair with a single
+teal streak, amber eyes, silver studio headphones around the neck, soft lilac hoodie,
+tiny teal comet pin on the chest, bust portrait, looking slightly to her left,
+clean lineart, soft studio light, plain solid background #141726, no text, no logo
+
+Expression lines (swap one in):
+- calm closed-mouth smile, eyes open
+- eyes gently closed, blink, same pose
+- bright open smile, eyes sparkling
+- thoughtful, one hand lightly at her chin, eyes looking up
+- concerned, slightly furrowed brows, small frown
+
+Negative:
+lowres, blurry, extra fingers, text, watermark, logo, famous character, celebrity,
+school uniform, animal ears, nsfw
+
+Do not send API keys, tokens, or filesystem paths to the prompt.

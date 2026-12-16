@@ -32,6 +32,8 @@ public class MainSettingsPanel {
     private JCheckBox promptLabCheck;
     private JCheckBox videoArchitectCheck;
     private JCheckBox blueprintGalleryCheck;
+    private JCheckBox companionCheck;
+    private Consumer<Boolean> onCompanionToggled;
 
     private JPanel blueprintPanel;
     private JLabel blueprintStatusLabel;
@@ -64,6 +66,10 @@ public class MainSettingsPanel {
      */
     public void setOnThemeChanged(Consumer<Boolean> onThemeChanged) {
         this.onThemeChanged = onThemeChanged;
+    }
+
+    public void setOnCompanionToggled(Consumer<Boolean> onCompanionToggled) {
+        this.onCompanionToggled = onCompanionToggled;
     }
 
     public JPanel createSettingsPanel(Runnable onShowPathsDialog,
@@ -209,6 +215,18 @@ public class MainSettingsPanel {
             }
         });
 
+        companionCheck = new JCheckBox("Anime Companion anzeigen");
+        companionCheck.setFont(checkFont);
+        companionCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
+        companionCheck.setToolTipText("Mira bleibt am Rand sichtbar und weist auf fehlende Einrichtung hin.");
+        companionCheck.addActionListener(e -> {
+            boolean enabled = companionCheck.isSelected();
+            configService.setAnimeCompanionEnabled(enabled);
+            if (onCompanionToggled != null) {
+                onCompanionToggled.accept(enabled);
+            }
+        });
+
         checksPanel.add(backgroundCheck);
         checksPanel.add(Box.createVerticalStrut(8));
         checksPanel.add(shutdownCheck);
@@ -226,6 +244,8 @@ public class MainSettingsPanel {
         checksPanel.add(videoArchitectCheck);
         checksPanel.add(Box.createVerticalStrut(8));
         checksPanel.add(blueprintGalleryCheck);
+        checksPanel.add(Box.createVerticalStrut(8));
+        checksPanel.add(companionCheck);
 
         left.add(pathsHeader);
         left.add(Box.createVerticalStrut(20));
@@ -394,6 +414,7 @@ public class MainSettingsPanel {
         if (promptLabCheck != null) promptLabCheck.setSelected(configService.isPromptLabEnabled());
         if (videoArchitectCheck != null) videoArchitectCheck.setSelected(configService.isVideoArchitectEnabled());
         if (blueprintGalleryCheck != null) blueprintGalleryCheck.setSelected(configService.isBlueprintGalleryEnabled());
+        if (companionCheck != null) companionCheck.setSelected(configService.isAnimeCompanionEnabled());
     }
 
     public JCheckBox getBackgroundCheck() { return backgroundCheck; }
@@ -406,6 +427,7 @@ public class MainSettingsPanel {
     public JCheckBox getPromptLabCheck() { return promptLabCheck; }
     public JCheckBox getVideoArchitectCheck() { return videoArchitectCheck; }
     public JCheckBox getBlueprintGalleryCheck() { return blueprintGalleryCheck; }
+    public JCheckBox getCompanionCheck() { return companionCheck; }
     public JPanel getBlueprintPanel() { return blueprintPanel; }
     public JLabel getBlueprintStatusLabel() { return blueprintStatusLabel; }
     public JProgressBar getBlueprintBar() { return blueprintBar; }

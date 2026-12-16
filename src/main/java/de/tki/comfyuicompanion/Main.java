@@ -84,6 +84,8 @@ public class Main extends JFrame {
     private IDefaultCacheBootstrapper defaultCacheBootstrapper;
     private ComfyInstallationScanner comfyInstallationScanner;
     private MissingCustomNodesInstallCoordinator missingNodesInstaller;
+    private LocalGemmaService localGemmaService;
+    private de.tki.comfyuicompanion.ui.companion.AnimeCompanionController animeCompanion;
 
     private MainWindowBuilder.MainWindowComponents uiComponents;
     private MainWindowLifecycleHandler lifecycleHandler;
@@ -260,6 +262,9 @@ public class Main extends JFrame {
                 if (uiComponents.settingsPanelCoordinator != null) {
                     uiComponents.settingsPanelCoordinator.loadSettingsIntoUI();
                 }
+                if (animeCompanion != null && configService != null) {
+                    animeCompanion.setEnabled(configService.isAnimeCompanionEnabled());
+                }
                 updateAiModelDisplay();
 
                 if (uiComponents.dashboardPanelCoordinator != null) {
@@ -317,6 +322,61 @@ public class Main extends JFrame {
         if (uiComponents.promptLabExecutionHandler != null) {
             uiComponents.promptLabExecutionHandler.setMissingNodesInstaller(missingNodesInstaller);
         }
+        attachAnimeCompanion();
+    }
+
+    @Autowired(required = false)
+    public void setLocalGemmaService(LocalGemmaService localGemmaService) {
+        this.localGemmaService = localGemmaService;
+    }
+
+    private void attachAnimeCompanion() {
+        if (animeCompanion != null) {
+            return;
+        }
+        animeCompanion = new de.tki.comfyuicompanion.ui.companion.AnimeCompanionController(
+                configService,
+                localGemmaService,
+                new de.tki.comfyuicompanion.service.companion.CompanionEnvironmentProbe(),
+                new de.tki.comfyuicompanion.service.companion.CompanionActionRouter.Targets() {
+                    @Override
+                    public void openSettings() { selectMainTab("Settings"); }
+                    @Override
+                    public void openPaths() { showPathsDialog(); }
+                    @Override
+                    public void scanComfy() { scanAndVerifyComfyUIInstallation(true); }
+                    @Override
+                    public void installBridge() { showInstallationDialog(); }
+                    @Override
+                    public void openApiKeys() { showApiKeysDialog(); }
+                    @Override
+                    public void openVideoSetup() { showVideoArchitectAutoconfigDialog(); }
+                    @Override
+                    public void openDownloads() { selectMainTab("Download Manager"); }
+                });
+        animeCompanion.setVisibilityListener(enabled -> {
+            if (uiComponents != null && uiComponents.settingsPanelCoordinator != null
+                    && uiComponents.settingsPanelCoordinator.getCompanionCheck() != null
+                    && uiComponents.settingsPanelCoordinator.getCompanionCheck().isSelected() != enabled) {
+                uiComponents.settingsPanelCoordinator.getCompanionCheck().setSelected(enabled);
+            }
+        });
+        if (uiComponents.settingsPanelCoordinator != null) {
+            uiComponents.settingsPanelCoordinator.setOnCompanionToggled(animeCompanion::setEnabled);
+        }
+        animeCompanion.install(this);
+    }
+
+    private void selectMainTab(String title) {
+        if (uiComponents == null || uiComponents.mainTabs == null || title == null) {
+            return;
+        }
+        for (int i = 0; i < uiComponents.mainTabs.getTabCount(); i++) {
+            if (title.equals(uiComponents.mainTabs.getTitleAt(i))) {
+                uiComponents.mainTabs.setSelectedIndex(i);
+                return;
+            }
+        }
     }
 
     /**
@@ -340,6 +400,9 @@ public class Main extends JFrame {
             } catch (Exception e) {
                 logger.error("Theme setup failed: {}", e.getMessage());
             }
+        }
+        if (animeCompanion != null) {
+            animeCompanion.refreshTheme();
         }
     }
 

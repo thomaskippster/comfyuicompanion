@@ -181,10 +181,19 @@ public class MiraOverlay extends JComponent {
         int cap = Math.max(110, (int) (width * (minimal ? 0.12 : 0.18)));
         int spriteW = Math.min(minimal ? 120 : 168, cap);
         int spriteH = Math.min(height - 24, spriteW * 2);
+        if (ownedDialogOpen()) {
+            sprite.setVisible(false);
+            bubble.setVisible(false);
+            spriteBounds.setBounds(0, 0, 0, 0);
+            bubbleBounds.setBounds(0, 0, 0, 0);
+            return;
+        }
+        sprite.setVisible(true);
+        bubble.setVisible(true);
         int margin = 10;
         int x = Math.max(margin, Math.min(width - spriteW - margin, homeX(width, spriteW) + motion.dodgePixels()));
         int lift = (int) (motion.lift() * Math.min(56, spriteH / 6.0));
-        int y = height - spriteH - 8 - lift - motion.bobPixels();
+        int y = Math.max(8, restingTop(height, spriteH) - lift - motion.bobPixels() - motion.dodgeYPixels());
         sprite.setBounds(x, y, spriteW, spriteH);
         spriteBounds.setBounds(sprite.getBounds());
         int bubbleW = Math.min(300, Math.max(220, (int) (width * 0.2)));
@@ -193,6 +202,11 @@ public class MiraOverlay extends JComponent {
         int bubbleY = Math.max(8, y + spriteH / 5);
         bubble.setBounds(bubbleX, bubbleY, bubbleW, bubbleH);
         bubbleBounds.setBounds(bubble.getBounds());
+    }
+
+    /** Feet stay above the footer line. */
+    private int restingTop(int height, int spriteH) {
+        return height - spriteH - 32;
     }
 
     private int homeX(int width, int spriteW) {
@@ -239,8 +253,11 @@ public class MiraOverlay extends JComponent {
      * bubble keeps its own hit target, so its buttons stay usable.
      */
     void steer(Point pointer) {
+        if (ownedDialogOpen()) {
+            return;
+        }
         if (pointer == null || spriteBounds.isEmpty()) {
-            motion.aimDodge(0);
+            parkOffControls(null);
             return;
         }
         int centerX = spriteBounds.x + spriteBounds.width / 2;
@@ -256,23 +273,92 @@ public class MiraOverlay extends JComponent {
         if (reach.contains(pointer) && interactiveAt(pointer.x, pointer.y)) {
             yielding = true;
             pointerLeftOfSprite = pointer.x < centerX;
-            int spriteW = spriteBounds.width;
-            int desired = pointerLeftOfSprite ? pointer.x + 16 : pointer.x - spriteW - 16;
-            desired = Math.max(10, Math.min(Math.max(10, getWidth() - spriteW - 10), desired));
-            int home = spriteBounds.x - motion.dodgePixels();
-            motion.aimDodge(desired - home);
+            parkOffControls(pointer);
             return;
         }
         if (yielding) {
             int home = homeX(getWidth(), spriteBounds.width);
-            Rectangle rest = new Rectangle(home, spriteBounds.y, spriteBounds.width, spriteBounds.height);
+            Rectangle rest = new Rectangle(home, restingTop(getHeight(), spriteBounds.height),
+                    spriteBounds.width, spriteBounds.height);
             rest.grow(36, 24);
             if (rest.contains(pointer) && interactiveAt(pointer.x, pointer.y)) {
                 return;
             }
         }
         yielding = false;
-        motion.aimDodge(0);
+        parkOffControls(null);
+    }
+
+    /**
+     * Walks Pixel to the first spot whose body and speech bubble miss buttons
+     * and text fields. A pointer, when present, is left outside the body.
+     */
+    private void parkOffControls(Point avoid) {
+        int spriteW = spriteBounds.width;
+        int spriteH = spriteBounds.height;
+        if (spriteW < 20 || getWidth() < 80) {
+            motion.aimDodge(0, 0);
+            return;
+        }
+        int home = homeX(getWidth(), spriteW);
+        int baseY = restingTop(getHeight(), spriteH);
+        int[][] steps = {
+                {0, 0}, {0, 72}, {0, 140}, {0, 210},
+                {-72, 72}, {72, 72}, {-140, 140}, {140, 72},
+                {-200, 210}, {0, 280}
+        };
+        for (int[] step : steps) {
+            int x = clamp(home + step[0], 10, Math.max(10, getWidth() - spriteW - 10));
+            int y = clamp(baseY - step[1], 8, Math.max(8, getHeight() - spriteH - 8));
+            if (avoid != null && new Rectangle(x, y, spriteW, spriteH).contains(avoid)) {
+                continue;
+            }
+            if (!coversControls(x, y, spriteW, spriteH)) {
+                motion.aimDodge(x - home, baseY - y);
+                return;
+            }
+        }
+        motion.aimDodge(avoid != null && avoid.x < home + spriteW / 2 ? 120 : -120, 160);
+    }
+
+    private boolean coversControls(int x, int y, int spriteW, int spriteH) {
+        int bubbleW = Math.min(300, Math.max(220, (int) (getWidth() * 0.2)));
+        int bubbleH = minimal ? 132 : 176;
+        int bubbleLeft = bubbleX(getWidth(), x, spriteW, bubbleW);
+        int bubbleTop = Math.max(8, y + spriteH / 5);
+        return hitsControl(x, y, spriteW, spriteH) || hitsControl(bubbleLeft, bubbleTop, bubbleW, bubbleH);
+    }
+
+    private boolean hitsControl(int x, int y, int w, int h) {
+        int[][] samples = {{12, 12}, {w / 2, 12}, {w - 12, h / 2}, {w / 2, h - 14}, {12, h - 14}};
+        for (int[] sample : samples) {
+            int px = x + sample[0];
+            int py = y + sample[1];
+            if (px < 0 || py < 0 || px >= getWidth() || py >= getHeight()) {
+                continue;
+            }
+            if (interactiveAt(px, py)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private boolean ownedDialogOpen() {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window == null) {
+            return false;
+        }
+        for (Window owned : window.getOwnedWindows()) {
+            if (owned.isShowing()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean interactiveAt(int x, int y) {

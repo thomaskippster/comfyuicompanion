@@ -5,12 +5,16 @@ import de.tki.comfyuicompanion.ui.theme.DesignTokens;
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
+import javax.swing.JTextArea;
+import javax.swing.ScrollPaneConstants;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Insets;
 
 /**
  * Shared styling helpers so tabs, dialogs, and toolbars pick up the same
@@ -36,6 +40,27 @@ public final class UiKit {
      * Walks a built window and lifts undersized text, buttons, and missing
      * accessible descriptions up to the design system.
      */
+    /**
+     * Wraps a prompt so the scrollbar sits beside the glyphs and the viewport
+     * ends on a whole line instead of slicing the last row.
+     */
+    public static JScrollPane wrapWrappingText(JTextArea area, int visibleRows) {
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setMargin(new Insets(6, 8, 6, 18));
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(area.getFontMetrics(area.getFont()).getHeight());
+        int line = Math.max(1, area.getFontMetrics(area.getFont()).getHeight());
+        Insets margin = area.getMargin();
+        int height = visibleRows * line + margin.top + margin.bottom + 2;
+        scroll.setPreferredSize(new Dimension(120, height));
+        scroll.setMinimumSize(new Dimension(80, height));
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return scroll;
+    }
+
     public static void polish(Component root) {
         if (root == null) {
             return;

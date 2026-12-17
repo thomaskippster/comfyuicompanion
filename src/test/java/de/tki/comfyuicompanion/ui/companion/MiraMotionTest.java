@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -161,24 +162,99 @@ class MiraMotionTest {
             Point inContent = SwingUtilities.convertPoint(overlay, footX, footY, content);
             launch.setBounds(inContent.x - 50, inContent.y - 16, 140, 40);
             int startX = sprite.getX();
+            int startY = sprite.getY();
             Path shots = Path.of("target", "companion-preview");
             Files.createDirectories(shots);
             writeFrame(frame, shots.resolve("pixel-dodge-before.png"));
             assertFalse(overlay.contains(footX, footY), "a button under Pixel must receive the click");
             assertTrue(overlay.contains(bubble.getX() + 24, bubble.getY() + 28), "the speech bubble stays usable");
             assertTrue(overlay.contains(sprite.getX() + 12, sprite.getY() + 12), "empty space under the body still belongs to Pixel");
-            for (int i = 0; i < 14; i++) {
+            for (int i = 0; i < 18; i++) {
                 overlay.steer(new Point(footX, footY));
                 overlay.motion().tick(false, false, false);
                 overlay.layoutParts();
             }
-            assertTrue(sprite.getX() < startX - 24, "Pixel walks clear of the pointer");
+            assertTrue(sprite.getX() < startX - 24 || sprite.getY() < startY - 24, "Pixel walks clear of the pointer");
+            assertFalse(sprite.getBounds().contains(footX, footY));
             assertTrue(overlay.contains(bubble.getX() + 24, bubble.getY() + 28));
             writeFrame(frame, shots.resolve("pixel-dodge-after.png"));
             frame.dispose();
           } catch (Exception ex) {
             throw new RuntimeException(ex);
           }
+        });
+    }
+
+    @Test
+    void pixelStepsOffACoveredButtonWithoutThePointer() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JFrame frame = new JFrame("pixel-park");
+            JPanel content = new JPanel(null);
+            JButton download = new JButton("Download Models");
+            content.add(download);
+            frame.setContentPane(content);
+            MiraOverlay overlay = new MiraOverlay(bubble());
+            frame.setGlassPane(overlay);
+            overlay.setVisible(true);
+            frame.setSize(980, 720);
+            frame.setVisible(true);
+            overlay.setBounds(0, 0, frame.getRootPane().getWidth(), frame.getRootPane().getHeight());
+            overlay.layoutParts();
+            java.awt.Component sprite = overlay.getComponent(0);
+            int footX = sprite.getX() + sprite.getWidth() / 2;
+            int footY = sprite.getY() + sprite.getHeight() - 16;
+            Point inContent = SwingUtilities.convertPoint(overlay, footX, footY, content);
+            download.setBounds(inContent.x - 80, inContent.y - 16, 180, 40);
+            for (int i = 0; i < 22; i++) {
+                overlay.steer(new Point(12, 12));
+                overlay.motion().tick(false, false, false);
+                overlay.layoutParts();
+            }
+            assertFalse(sprite.getBounds().intersects(new java.awt.Rectangle(
+                    SwingUtilities.convertPoint(content, download.getX(), download.getY(), overlay),
+                    download.getSize())), "Pixel leaves a button he was standing on");
+            assertTrue(overlay.contains(overlay.bubble().getX() + 20, overlay.bubble().getY() + 24));
+            frame.dispose();
+        });
+    }
+
+    @Test
+    void pixelHidesWhileADialogIsOpen() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            JFrame frame = new JFrame("pixel-dialog");
+            frame.setContentPane(new JPanel(null));
+            MiraOverlay overlay = new MiraOverlay(bubble());
+            frame.setGlassPane(overlay);
+            overlay.setVisible(true);
+            frame.setSize(900, 640);
+            frame.setVisible(true);
+            overlay.setBounds(0, 0, frame.getRootPane().getWidth(), frame.getRootPane().getHeight());
+            overlay.layoutParts();
+            assertTrue(overlay.getComponent(0).isVisible());
+            JDialog dialog = new JDialog(frame, "Alle Vorschläge", false);
+            dialog.setSize(320, 200);
+            dialog.setVisible(true);
+            overlay.layoutParts();
+            assertFalse(overlay.getComponent(0).isVisible(), "Pixel steps behind an open dialog");
+            assertFalse(overlay.getComponent(1).isVisible());
+            assertFalse(overlay.contains(40, 40));
+            dialog.dispose();
+            overlay.layoutParts();
+            assertTrue(overlay.getComponent(0).isVisible());
+            frame.dispose();
+        });
+    }
+
+    private static AnimeCompanionPanel bubble() {
+        return new AnimeCompanionPanel(new AnimeCompanionPanel.Listener() {
+            public void onAction(CompanionAction action) {}
+            public void onSnooze(String hintId) {}
+            public void onEnabledChanged(boolean enabled) {}
+            public void onMinimalChanged(boolean minimal) {}
+            public void onScaleChanged(int percent) {}
+            public void onSideChanged(boolean left) {}
+            public void onShowAll() {}
+            public void onTalk() {}
         });
     }
 }

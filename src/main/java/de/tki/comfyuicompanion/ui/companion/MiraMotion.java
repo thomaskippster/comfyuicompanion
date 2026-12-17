@@ -23,6 +23,8 @@ public final class MiraMotion {
     private boolean cursorNear;
     private double dodge;
     private double dodgeTarget;
+    private double dodgeY;
+    private double dodgeYTarget;
     private double stride;
 
     public void tick(boolean reduceMotion, boolean talking, boolean paused) {
@@ -113,7 +115,8 @@ public final class MiraMotion {
 
     public void noticeCursor(int deltaX, boolean near) {
         lean = Math.max(-16, Math.min(16, deltaX / 10));
-        if (near && !cursorNear && pose == Pose.IDLE && cooldown <= 0 && Math.abs(dodgeTarget) < 1) {
+        if (near && !cursorNear && pose == Pose.IDLE && cooldown <= 0
+                && Math.abs(dodgeTarget) < 1 && Math.abs(dodgeYTarget) < 1) {
             waveOnce();
         }
         cursorNear = near;
@@ -124,15 +127,24 @@ public final class MiraMotion {
     }
 
     /**
-     * Slides Pixel sideways, in pixels from the patrol spot. The slide eases
-     * over several ticks so a dodge reads as a walk instead of a jump.
+     * Slides Pixel away from the patrol spot. Positive X moves right, positive
+     * Y moves up. The slide eases over several ticks so it reads as a walk.
      */
     public void aimDodge(int pixels) {
         dodgeTarget = pixels;
     }
 
+    public void aimDodge(int pixelsX, int pixelsY) {
+        dodgeTarget = pixelsX;
+        dodgeYTarget = pixelsY;
+    }
+
     public int dodgePixels() {
         return (int) Math.round(dodge);
+    }
+
+    public int dodgeYPixels() {
+        return (int) Math.round(dodgeY);
     }
 
     public double stridePhase() {
@@ -140,21 +152,29 @@ public final class MiraMotion {
     }
 
     public boolean traveling() {
-        return Math.abs(dodge - dodgeTarget) > 1.5 || Math.abs(dodge) > 1.5;
+        return Math.abs(dodge - dodgeTarget) > 1.5 || Math.abs(dodge) > 1.5
+                || Math.abs(dodgeY - dodgeYTarget) > 1.5 || Math.abs(dodgeY) > 1.5;
     }
 
     private void easeDodge(boolean snap) {
-        double before = dodge;
+        double beforeX = dodge;
+        double beforeY = dodgeY;
         if (snap) {
             dodge = dodgeTarget;
+            dodgeY = dodgeYTarget;
         } else {
-            double delta = dodgeTarget - dodge;
-            dodge += delta * 0.22;
-            if (Math.abs(delta) < 0.6) {
+            double deltaX = dodgeTarget - dodge;
+            dodge += deltaX * 0.22;
+            if (Math.abs(deltaX) < 0.6) {
                 dodge = dodgeTarget;
             }
+            double deltaY = dodgeYTarget - dodgeY;
+            dodgeY += deltaY * 0.22;
+            if (Math.abs(deltaY) < 0.6) {
+                dodgeY = dodgeYTarget;
+            }
         }
-        double moved = Math.abs(dodge - before);
+        double moved = Math.hypot(dodge - beforeX, dodgeY - beforeY);
         if (!snap && moved > 0.35) {
             stride += moved / 12.0;
             pose = Pose.WALK;

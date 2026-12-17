@@ -149,8 +149,7 @@ public class MainDashboardPanel {
     }
 
     private JPanel createActionButtons() {
-        JPanel bar = new JPanel(new GridLayout(1, 5, 12, 12));
-        bar.setOpaque(false);
+        JPanel bar = new WrappingButtonRow();
         bar.add(launchBtn = createBtn("Launch", AppIcon.LAUNCH, "accent", true, e -> {
             LaunchProfile p = profilePanel != null ? profilePanel.getSelectedProfile() : null;
             if (p != null && startComfyHandler != null) { configService.setActiveProfile(p.id()); startComfyHandler.accept(p); updateStatusUI(); }
@@ -174,10 +173,73 @@ public class MainDashboardPanel {
         if (!"accent".equals(style)) {
             b.putClientProperty("JButton.buttonType", style);
         }
-        b.setFont(new Font("SansSerif", Font.BOLD, 14));
+        b.setFont(new Font("SansSerif", Font.BOLD, 13));
+        b.setIconTextGap(6);
         b.setEnabled(enabled);
         b.addActionListener(l);
         return b;
+    }
+
+    /**
+     * Keeps each action at its own width and wraps to the next row, so
+     * "Launch" and "Browser" stay whole inside the overview column.
+     */
+    static final class WrappingButtonRow extends JPanel {
+        private static final int GAP = 8;
+
+        WrappingButtonRow() {
+            super(null);
+            setOpaque(false);
+        }
+
+        @Override
+        public void doLayout() {
+            place(getWidth());
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return measure(Math.max(getWidth(), 280));
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return measure(220);
+        }
+
+        private void place(int width) {
+            int x = 0;
+            int y = 0;
+            int rowH = 0;
+            for (Component child : getComponents()) {
+                Dimension pref = child.getPreferredSize();
+                if (x > 0 && x + pref.width > width) {
+                    x = 0;
+                    y += rowH + GAP;
+                    rowH = 0;
+                }
+                child.setBounds(x, y, pref.width, pref.height);
+                x += pref.width + GAP;
+                rowH = Math.max(rowH, pref.height);
+            }
+        }
+
+        private Dimension measure(int width) {
+            int x = 0;
+            int y = 0;
+            int rowH = 0;
+            for (Component child : getComponents()) {
+                Dimension pref = child.getPreferredSize();
+                if (x > 0 && x + pref.width > width) {
+                    x = 0;
+                    y += rowH + GAP;
+                    rowH = 0;
+                }
+                x += pref.width + GAP;
+                rowH = Math.max(rowH, pref.height);
+            }
+            return new Dimension(width, y + rowH);
+        }
     }
 
     private JPanel createVersionPanel() {

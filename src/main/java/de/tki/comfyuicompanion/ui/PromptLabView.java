@@ -138,30 +138,26 @@ public class PromptLabView extends JPanel {
         leftPanel.add(Box.createVerticalStrut(6));
 
         Font promptSubLabelFont = new Font("SansSerif", Font.PLAIN, 12);
-        JPanel promptHeaderRow = new JPanel(new BorderLayout(5, 0));
-        promptHeaderRow.setOpaque(false);
-        promptHeaderRow.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        promptHeaderRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 26));
-
         JLabel lblSubject = new JLabel("Positive Prompt");
         lblSubject.setFont(promptSubLabelFont);
-        promptHeaderRow.add(lblSubject, BorderLayout.WEST);
+        lblSubject.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        leftPanel.add(lblSubject);
+        leftPanel.add(Box.createVerticalStrut(4));
 
-        JPanel aiModelPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 4, 0));
+        JPanel aiModelPanel = new JPanel(new BorderLayout(8, 0));
         aiModelPanel.setOpaque(false);
-        JLabel lblAi = new JLabel("AI Model:");
-        lblAi.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        aiModelPanel.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        aiModelPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        JLabel lblAi = new JLabel("AI Model");
+        lblAi.setFont(new Font("SansSerif", Font.PLAIN, 12));
         lblAi.setForeground(Color.GRAY);
-        aiModelPanel.add(lblAi);
+        aiModelPanel.add(lblAi, BorderLayout.WEST);
 
         promptAiModelCombo = new JComboBox<>(de.tki.comfyuicompanion.service.impl.LocalGemmaService.LlmModelPreset.values());
-        promptAiModelCombo.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        promptAiModelCombo.setPreferredSize(new Dimension(185, 24));
+        promptAiModelCombo.setFont(new Font("SansSerif", Font.PLAIN, 12));
         promptAiModelCombo.setToolTipText("Select on-demand local AI text model for prompt expansion and suggestions.");
-        aiModelPanel.add(promptAiModelCombo);
-
-        promptHeaderRow.add(aiModelPanel, BorderLayout.EAST);
-        leftPanel.add(promptHeaderRow);
+        aiModelPanel.add(promptAiModelCombo, BorderLayout.CENTER);
+        leftPanel.add(aiModelPanel);
         leftPanel.add(Box.createVerticalStrut(4));
 
         JPanel subjectRow = new JPanel(new BorderLayout(8, 0));
@@ -172,7 +168,11 @@ public class PromptLabView extends JPanel {
 
         promptSubjectField = createPromptArea(DEFAULT_POSITIVE_PROMPT, 14);
         de.tki.comfyuicompanion.ui.autocomplete.PromptAutocompletePopup.install(promptSubjectField);
-        subjectRow.add(wrapPromptArea(promptSubjectField), BorderLayout.CENTER);
+        JScrollPane subjectScroll = UiKit.wrapWrappingText(promptSubjectField, 4);
+        int subjectHeight = subjectScroll.getPreferredSize().height;
+        subjectRow.setPreferredSize(new Dimension(100, subjectHeight));
+        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, subjectHeight));
+        subjectRow.add(subjectScroll, BorderLayout.CENTER);
 
         btnSuggestSubject = new JButton("Suggest", SvgIconFactory.get(AppIcon.SUGGEST));
         btnSuggestSubject.setFont(new Font("SansSerif", Font.BOLD, 12));
@@ -209,9 +209,7 @@ public class PromptLabView extends JPanel {
 
         promptNegativeField = createPromptArea(DEFAULT_NEGATIVE_PROMPT, 12);
         de.tki.comfyuicompanion.ui.autocomplete.PromptAutocompletePopup.install(promptNegativeField);
-        JScrollPane negativeScroll = wrapPromptArea(promptNegativeField);
-        negativeScroll.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        leftPanel.add(negativeScroll);
+        leftPanel.add(UiKit.wrapWrappingText(promptNegativeField, 5));
         leftPanel.add(Box.createVerticalStrut(10));
 
         // Image Input Field (Hidden by default, shown for img2img/inpaint)
@@ -483,11 +481,4 @@ public class PromptLabView extends JPanel {
         return area;
     }
 
-    private static JScrollPane wrapPromptArea(JTextArea area) {
-        JScrollPane scroll = new JScrollPane(area);
-        scroll.setMinimumSize(new Dimension(80, 78));
-        scroll.setPreferredSize(new Dimension(120, 88));
-        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
-        return scroll;
-    }
 }

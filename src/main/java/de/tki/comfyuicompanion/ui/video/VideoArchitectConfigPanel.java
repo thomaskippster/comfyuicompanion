@@ -5,6 +5,7 @@ import de.tki.comfyuicompanion.service.pipeline.strategy.VideoModelStrategyRegis
 import de.tki.comfyuicompanion.service.pipeline.strategy.Wan22VideoStrategy;
 import de.tki.comfyuicompanion.ui.CardPanel;
 import de.tki.comfyuicompanion.ui.ThemeManager;
+import de.tki.comfyuicompanion.ui.UiKit;
 import de.tki.comfyuicompanion.ui.dialog.RecentGenerationsAssetPickerDialog;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
@@ -246,14 +247,12 @@ public class VideoArchitectConfigPanel extends CardPanel {
         subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
 
         promptSubjectField = new JTextArea("A rocket launch from a launch pad in the desert. People watching the launch from a train station.");
-        promptSubjectField.setLineWrap(true);
-        promptSubjectField.setWrapStyleWord(true);
-        promptSubjectField.setRows(3);
+        promptSubjectField.setRows(4);
         promptSubjectField.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        promptSubjectField.setMargin(new java.awt.Insets(6, 8, 6, 8));
-        JScrollPane storyScroll = new JScrollPane(promptSubjectField);
-        storyScroll.setMinimumSize(new Dimension(80, 78));
-        storyScroll.setPreferredSize(new Dimension(120, 88));
+        JScrollPane storyScroll = UiKit.wrapWrappingText(promptSubjectField, 4);
+        int storyHeight = storyScroll.getPreferredSize().height;
+        subjectRow.setPreferredSize(new Dimension(100, storyHeight));
+        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, storyHeight));
         subjectRow.add(storyScroll, BorderLayout.CENTER);
 
         btnSuggestSubject = new JButton("Deconstruct", SvgIconFactory.get(AppIcon.SUGGEST));

@@ -1,43 +1,48 @@
 Cartoon companion asset pipeline
 =================================
 
-Fenn is an original cartoon bunny: cream face, short rounded ears with plum insides,
-a teal tuft, amber eyes, lilac hoodie, teal comet pin, dark plum shorts, white sneakers.
-Fenn is not based on a known rabbit character.
+Fenn is an original golden-age cartoon bunny: cream-tan fur, long ears with plum inner shading,
+glossy amber eyes, rosy cheeks, small nose, buck teeth, fluffy cheek tufts, white gloves,
+big sneakers, and a fluffy tail. He wears a lilac hoodie with a teal comet pin and a teal tuft.
+He is not a copy of any famous rabbit: no grey-and-white coat, no carrot, no catchphrase.
 
-Full-body frames (magenta #FF00FF is removed at load):
+Frames, about 768x1344, full body, thick outlines, cel shading, flat magenta #FF00FF background:
 
   src/main/resources/companion/fenn-full-idle.jpg
+  src/main/resources/companion/fenn-full-blink.jpg
   src/main/resources/companion/fenn-full-walk-a.jpg
   src/main/resources/companion/fenn-full-walk-b.jpg
+  src/main/resources/companion/fenn-full-walk-c.jpg
   src/main/resources/companion/fenn-full-hop.jpg
   src/main/resources/companion/fenn-full-jump.jpg
   src/main/resources/companion/fenn-full-point.jpg
   src/main/resources/companion/fenn-full-talk.jpg
 
-About 720x1280, full figure, centered, flat magenta background, no shadow, no text.
-The overlay plays them at about 30 fps along the bottom-right edge.
-Talking swaps the open-mouth frame with the idle frame and bobs the ears.
-If a file is missing, a drawn bunny stands in.
+The app flood-fills the magenta from the edges, feathers the fringe, and crops to the character.
+Walk plays A, passing, B, passing. Idle swaps in the blink. Talk swaps the open mouth with idle
+and bobs the ears. Hop and jump use their own frames plus a squash and stretch.
 
-Local ComfyUI, same seed for every pose, about 768x1344. Use the idle frame as the reference image.
-Do not send API keys, tokens, or filesystem paths.
+Local ComfyUI, one seed for every pose, the idle image as the reference. No keys, tokens, or paths.
 
 Positive:
-original cartoon bunny, not a famous character, full body ears to shoes, round cream face,
-short rounded ears with plum inner ears, small teal tuft, amber eyes, lilac hoodie,
-tiny teal comet pin, dark plum shorts, white sneakers, centered,
-plain solid magenta background #FF00FF, no text, no logo, no shadow
+original golden-age cartoon rabbit, cute, thick black outlines, cel shading with three tones and glossy highlights,
+cream-tan fur not grey, long expressive ears with plum inner shading, huge glossy amber eyes with catchlights,
+soft brows, rosy cheeks, tiny pink nose, smile with two small buck teeth, fluffy cheek tufts,
+white cartoon gloves, big feet in white sneakers with lilac accents, round fluffy cream tail,
+lilac hoodie, tiny teal comet pin, teal tuft between the ears,
+full body from ear tips to shoes, centered, flat pure magenta background #FF00FF, no shadow, no text
 
 One pose line:
-- standing idle, arms relaxed, calm smile
-- walking, right foot forward
-- walking, left foot forward
-- small bunny hop, both feet together just off the ground, ears lifted
-- higher jump, knees bent, ears up
-- left arm pointing to the left
-- talking, mouth open, ears alert and slightly forward
+- standing idle, relaxed smile
+- eyes gently closed, blink, same stance
+- walking, right foot forward, ears swaying back
+- walking, left foot forward, ears swaying the other way
+- passing walk, feet together under the body
+- small hop, both feet just off the ground, ears lifted
+- high jump, knees bent, ears streaming up, arms out
+- pointing left with the left glove
+- talking, mouth open in a small oval, brows raised, ears perked forward
 
 Negative:
 lowres, blurry, extra fingers, cropped, text, watermark, logo, famous character,
-long floppy ears, police uniform, nsfw
+grey fur, white muzzle only, carrot, police uniform, nsfw

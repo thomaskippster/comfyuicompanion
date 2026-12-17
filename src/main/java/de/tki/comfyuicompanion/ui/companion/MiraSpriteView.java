@@ -46,13 +46,6 @@ public class MiraSpriteView extends JComponent {
             int x = (getWidth() - w) / 2;
             int y = getHeight() - h - 2;
             g2.drawImage(image, x, y, w, h, null);
-            if (motion.blinking()) {
-                g2.setColor(new Color(40, 24, 56, 180));
-                g2.setStroke(new BasicStroke(Math.max(2f, w / 40f)));
-                int eyeY = y + (int) (h * 0.16);
-                g2.drawLine(x + w / 3, eyeY, x + w / 3 + w / 14, eyeY);
-                g2.drawLine(x + w / 2, eyeY, x + w / 2 + w / 14, eyeY);
-            }
         } else {
             paintPuppet(g2);
         }
@@ -62,12 +55,21 @@ public class MiraSpriteView extends JComponent {
 
     private MiraSprites.Frame frameFor(MiraMotion motion) {
         return switch (motion.pose()) {
-            case WALK -> ((int) (motion.walkPosition() * 4) % 2 == 0) ? MiraSprites.Frame.WALK_A : MiraSprites.Frame.WALK_B;
+            case WALK -> walkFrame(motion.walkPosition());
             case HOP -> MiraSprites.Frame.HOP;
             case JUMP -> MiraSprites.Frame.JUMP;
             case WAVE -> MiraSprites.Frame.WAVE;
             case TALK -> motion.mouthOpen() ? MiraSprites.Frame.TALK : MiraSprites.Frame.IDLE;
-            case IDLE -> MiraSprites.Frame.IDLE;
+            case IDLE -> motion.blinking() ? MiraSprites.Frame.BLINK : MiraSprites.Frame.IDLE;
+        };
+    }
+
+    private static MiraSprites.Frame walkFrame(double position) {
+        int step = (int) Math.floor(position * 4) % 4;
+        return switch (step) {
+            case 0 -> MiraSprites.Frame.WALK_A;
+            case 2 -> MiraSprites.Frame.WALK_B;
+            default -> MiraSprites.Frame.WALK_C;
         };
     }
 

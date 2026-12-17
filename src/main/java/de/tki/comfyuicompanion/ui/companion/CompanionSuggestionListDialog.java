@@ -30,11 +30,16 @@ public class CompanionSuggestionListDialog extends JDialog {
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.weightx = 1;
+        gbc.weighty = 0;
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.insets = new Insets(6, 8, 6, 8);
-        gbc.anchor = GridBagConstraints.WEST;
+        gbc.anchor = GridBagConstraints.NORTHWEST;
         if (hints == null || hints.isEmpty()) {
             list.add(new JLabel("Gerade habe ich keinen Vorschlag."), gbc);
+            gbc.gridy++;
+            gbc.weighty = 1;
+            gbc.fill = GridBagConstraints.BOTH;
+            list.add(new JPanel(), gbc);
         } else {
             int shown = Math.min(hints.size(), 12);
             for (int i = 0; i < shown; i++) {
@@ -67,6 +72,9 @@ public class CompanionSuggestionListDialog extends JDialog {
                 list.add(row, gbc);
                 gbc.gridy++;
             }
+            gbc.weighty = 1;
+            gbc.fill = GridBagConstraints.BOTH;
+            list.add(new JPanel(), gbc);
         }
         JScrollPane scroll = new JScrollPane(list);
         scroll.setPreferredSize(new Dimension(640, 420));

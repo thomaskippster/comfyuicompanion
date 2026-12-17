@@ -2,6 +2,13 @@ package de.tki.comfyuicompanion.ui.companion;
 
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class MiraMotionTest {
@@ -35,5 +42,37 @@ class MiraMotionTest {
         assertTrue(motion.mouthOpen() || motion.pose() == MiraMotion.Pose.TALK);
         motion.tick(true, false, true);
         assertEquals(MiraMotion.Pose.TALK, motion.pose());
+    }
+
+    @Test
+    void keyedFramesCropAwayTheMagentaAndComposeASheet() throws Exception {
+        MiraSprites sprites = new MiraSprites();
+        assertTrue(sprites.hasFrames());
+        BufferedImage idle = sprites.image(MiraSprites.Frame.IDLE);
+        assertEquals(0, idle.getRGB(0, 0) >>> 24, "corner stays transparent");
+        MiraSprites.Frame[] order = {
+                MiraSprites.Frame.IDLE, MiraSprites.Frame.BLINK,
+                MiraSprites.Frame.WALK_A, MiraSprites.Frame.WALK_C, MiraSprites.Frame.WALK_B,
+                MiraSprites.Frame.HOP, MiraSprites.Frame.JUMP,
+                MiraSprites.Frame.WAVE, MiraSprites.Frame.TALK
+        };
+        int cell = 180;
+        BufferedImage sheet = new BufferedImage(cell * order.length, cell + 24, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        g.setColor(new Color(0xF6F3FF));
+        g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+        g.setColor(new Color(0x1A1430));
+        for (int i = 0; i < order.length; i++) {
+            BufferedImage frame = sprites.image(order[i]);
+            assertNotNull(frame);
+            int h = cell - 8;
+            int w = (int) Math.round(h * (frame.getWidth() / (double) frame.getHeight()));
+            g.drawImage(frame, i * cell + (cell - w) / 2, 4, w, h, null);
+            g.drawString(order[i].name(), i * cell + 8, cell + 16);
+        }
+        g.dispose();
+        Path dir = Path.of("target", "companion-preview");
+        Files.createDirectories(dir);
+        ImageIO.write(sheet, "png", dir.resolve("fenn-pose-sheet.png").toFile());
     }
 }

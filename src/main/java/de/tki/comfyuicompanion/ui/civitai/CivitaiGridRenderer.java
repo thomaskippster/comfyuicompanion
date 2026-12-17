@@ -3,6 +3,7 @@ package de.tki.comfyuicompanion.ui.civitai;
 import de.tki.comfyuicompanion.domain.CivitaiModelEntry;
 import de.tki.comfyuicompanion.domain.WorkflowDescriptor;
 import de.tki.comfyuicompanion.service.workflow.impl.CivitaiWorkflowStrategy;
+import de.tki.comfyuicompanion.ui.ThemeManager;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
 import de.tki.comfyuicompanion.ui.workflow.UnifiedWorkflowCardBuilder;
@@ -250,7 +251,7 @@ public class CivitaiGridRenderer {
     public void updateTheme(boolean darkMode) {
         this.darkMode = darkMode;
         if (contentWrapper != null) {
-            contentWrapper.setBackground(darkMode ? new Color(15, 16, 21) : new Color(245, 247, 250));
+            contentWrapper.setBackground(ThemeManager.getAppBackgroundColor());
             contentWrapper.repaint();
         }
     }

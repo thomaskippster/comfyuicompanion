@@ -29,15 +29,7 @@ public class WorkflowReadyHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         try {
-            http.applyWorkflowReadyCors(exchange);
-            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(204, -1);
-                return;
-            }
-            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
-                return;
-            }
+            if (!http.handleSecurity(exchange, "POST")) return;
             try (InputStream is = exchange.getRequestBody()) {
                 String body = new String(is.readAllBytes(), StandardCharsets.UTF_8);
                 if (channel.consumeWorkflowReady(body)) {

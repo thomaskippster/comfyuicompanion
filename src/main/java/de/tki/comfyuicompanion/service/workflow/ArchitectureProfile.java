@@ -1,5 +1,8 @@
 package de.tki.comfyuicompanion.service.workflow;
 
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
+import de.tki.comfyuicompanion.service.render.ImageFrameBudget;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -64,6 +67,30 @@ public record ArchitectureProfile(
      * @param sampler   optional sampler algorithm override
      * @return new {@link ArchitectureProfile} instance
      */
+    /**
+     * Returns a profile whose width, height, and step count fit the detected machine.
+     * Sampler, scheduler, and guidance stay on the architecture defaults.
+     *
+     * @param plan machine plan, or null to keep this profile
+     * @return this profile, or a copy with a smaller frame and step count
+     */
+    public ArchitectureProfile fittedTo(MachineRenderPlan plan) {
+        if (plan == null) {
+            return this;
+        }
+        ImageFrameBudget.Fit fit = ImageFrameBudget.fit(defaultWidth, defaultHeight, defaultSteps, plan);
+        if (fit.width() == defaultWidth && fit.height() == defaultHeight && fit.steps() == defaultSteps) {
+            return this;
+        }
+        return new ArchitectureProfile(
+                id, matchKeywords, loaderTopology,
+                fit.width(), fit.height(), fit.steps(),
+                defaultCfg, defaultSampler, defaultScheduler, defaultDenoise,
+                clipType, defaultUnet, defaultClip1, defaultClip2, defaultVae,
+                defaultCheckpoint, defaultNegativePrompt
+        );
+    }
+
     public ArchitectureProfile withDefaults(String vae, String clip, String scheduler, String sampler) {
         return new ArchitectureProfile(
                 this.id,

@@ -16,7 +16,8 @@ public class SystemStatsPanel extends JPanel {
     private final JProgressBar progressRam = new JProgressBar(0, 100);
     private final JProgressBar progressGpu = new JProgressBar(0, 100);
     private final JProgressBar progressVram = new JProgressBar(0, 100);
-    private final JLabel lblGpuName = new JLabel("GPU: N/A");
+    private final JLabel lblGpuName = new JLabel("GPU: Not detected");
+    private final JLabel lblNvidiaSmi = new JLabel("nvidia-smi: N/A");
     private final JPanel gpuPanel = new JPanel(new GridBagLayout());
     private DashboardView.DashboardListener listener;
 
@@ -59,6 +60,10 @@ public class SystemStatsPanel extends JPanel {
 
         lblGpuName.setFont(new Font("SansSerif", Font.BOLD, 12));
         gpuPanel.add(lblGpuName, gpuGbc);
+
+        gpuGbc.gridy++;
+        lblNvidiaSmi.setFont(new Font("SansSerif", Font.BOLD, 12));
+        gpuPanel.add(lblNvidiaSmi, gpuGbc);
 
         gpuGbc.gridy++;
         gpuPanel.add(createSlimStatPanel("GPU Load", progressGpu), gpuGbc);

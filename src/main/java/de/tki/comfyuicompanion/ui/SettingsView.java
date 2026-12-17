@@ -2,6 +2,7 @@ package de.tki.comfyuicompanion.ui;
 
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
+import de.tki.comfyuicompanion.util.PlatformUtils;
 import org.springframework.stereotype.Component;
 
 import javax.swing.*;
@@ -201,8 +202,10 @@ public class SettingsView extends JPanel {
         left.add(Box.createVerticalStrut(10));
         left.add(repairBtn);
         left.add(Box.createVerticalStrut(10));
-        left.add(fixWslBtn);
-        left.add(Box.createVerticalStrut(10));
+        if (PlatformUtils.isWindows()) {
+            left.add(fixWslBtn);
+            left.add(Box.createVerticalStrut(10));
+        }
         left.add(downloadSettingsBtn);
         left.add(Box.createVerticalStrut(10));
         left.add(bridgeBtn);

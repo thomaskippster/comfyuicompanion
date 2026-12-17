@@ -66,7 +66,7 @@ public class VideoPromptOptimizer implements IVideoPromptOptimizer {
                 : "Return strictly valid JSON only without markdown code fences.";
 
         return String.format("""
-                You are an award-winning cinematographer and prompt architect for generative AI video pipelines (Flux, SDXL, Wan 2.1, LTX-Video). Your task is to transform the user's idea into a visually stunning, temporally consistent storyboard in strict JSON format.
+                You are an award-winning cinematographer and prompt architect for local video models, especially Wan 2.2 5B (FastWan) on a 16 GB GPU. Write short motion-first English visual prompts (one hero subject, explicit camera move, concrete lighting). Your task is to transform the user's idea into a visually stunning, temporally consistent storyboard in strict JSON format.
                 %s%s%s
 
                 STRICT RULES FOR EVERY SCENE:

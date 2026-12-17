@@ -2,6 +2,7 @@ package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.domain.Scene;
 import de.tki.comfyuicompanion.service.IVideoPromptOptimizer;
+import de.tki.comfyuicompanion.service.pipeline.quality.CinematicStoryboardDeconstructor;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -86,6 +87,10 @@ public class VideoScriptParser {
                                            int targetW,
                                            int targetH,
                                            IVideoPromptOptimizer promptOptimizer) {
+        List<Scene> crafted = CinematicStoryboardDeconstructor.tryDeconstruct(idea, targetW, targetH);
+        if (!crafted.isEmpty()) {
+            return crafted;
+        }
         List<Scene> fallbackScenes = new ArrayList<>();
         String[] sentences = idea.split("(?<=[.!?\\n])\\s+");
         int count = 1;

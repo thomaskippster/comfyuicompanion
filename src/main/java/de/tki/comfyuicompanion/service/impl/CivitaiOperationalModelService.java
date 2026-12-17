@@ -315,8 +315,34 @@ public class CivitaiOperationalModelService implements ICivitaiOperationalModelS
         if (wanClip == null) wanClip = localModelScanner.createRemoteModelInfo("umt5_xxl_fp8_e4m3fn.safetensors", "text_encoders", "5.1 GB", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/text_encoders/umt5_xxl_fp8_e4m3fn.safetensors", "UMT5 Text Encoder");
         localModelScanner.checkAndSetModelStatus(wanClip); required.add(wanClip);
         ModelInfo wanVae = localModelScanner.findLocalModelMatching("wan_2.1_vae", "vae");
+        if (wanVae == null) wanVae = localModelScanner.findLocalModelMatching("wan2.2_vae", "vae");
         if (wanVae == null) wanVae = localModelScanner.createRemoteModelInfo("wan_2.1_vae.safetensors", "vae", "242 MB", "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors", "Wan 2.1 VAE");
         localModelScanner.checkAndSetModelStatus(wanVae); required.add(wanVae);
+
+        ModelInfo fastWan = localModelScanner.findLocalModelMatching("fastwan", "diffusion_models", "unet");
+        if (fastWan == null) fastWan = localModelScanner.findLocalModelMatching("ti2v-5b", "diffusion_models", "unet");
+        if (fastWan == null) {
+            fastWan = localModelScanner.createRemoteModelInfo(
+                    "Wan2_2-TI2V-5B-FastWanFullAttn_bf16.safetensors",
+                    "diffusion_models",
+                    "10 GB",
+                    "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/FastWan/Wan2_2-TI2V-5B-FastWanFullAttn_bf16.safetensors",
+                    "FastWan 2.2 5B (16 GB text/image-to-video)");
+        }
+        localModelScanner.checkAndSetModelStatus(fastWan);
+        required.add(fastWan);
+
+        ModelInfo upscaler = localModelScanner.findLocalModelMatching("realesrgan_x2plus", "upscale_models");
+        if (upscaler == null) {
+            upscaler = localModelScanner.createRemoteModelInfo(
+                    "RealESRGAN_x2plus.pth",
+                    "upscale_models",
+                    "67 MB",
+                    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.1/RealESRGAN_x2plus.pth",
+                    "RealESRGAN x2 spatial video upscaler");
+        }
+        localModelScanner.checkAndSetModelStatus(upscaler);
+        required.add(upscaler);
     }
 
     private void resolveGenericLoraDependencies(String baseLower, List<ModelInfo> required) {

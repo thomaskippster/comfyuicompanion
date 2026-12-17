@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -45,12 +46,12 @@ public class PromptLabView extends JPanel {
 
     private JComboBox<String> promptModelCombo;
     private JLabel promptPresetLabel;
-    private JTextField promptSubjectField;
+    private JTextArea promptSubjectField;
     private JButton btnSuggestSubject;
     private JComboBox<de.tki.comfyuicompanion.service.impl.LocalGemmaService.LlmModelPreset> promptAiModelCombo;
     private final PromptLabSuggestionsPanel suggestionsPanel = new PromptLabSuggestionsPanel();
     private CardPanel promptLabLeftPanel;
-    private JTextField promptNegativeField;
+    private JTextArea promptNegativeField;
     private JPanel promptImageInputPanel;
     private JTextField promptImageFileField;
     private File selectedInputImage;
@@ -166,15 +167,12 @@ public class PromptLabView extends JPanel {
         JPanel subjectRow = new JPanel(new BorderLayout(8, 0));
         subjectRow.setOpaque(false);
         subjectRow.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        subjectRow.setPreferredSize(new Dimension(100, 38));
-        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+        subjectRow.setPreferredSize(new Dimension(100, 96));
+        subjectRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
 
-        promptSubjectField = new JTextField(DEFAULT_POSITIVE_PROMPT);
-        promptSubjectField.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        promptSubjectField.setMinimumSize(new Dimension(80, 34));
-        promptSubjectField.setPreferredSize(new Dimension(100, 34));
+        promptSubjectField = createPromptArea(DEFAULT_POSITIVE_PROMPT, 14);
         de.tki.comfyuicompanion.ui.autocomplete.PromptAutocompletePopup.install(promptSubjectField);
-        subjectRow.add(promptSubjectField, BorderLayout.CENTER);
+        subjectRow.add(wrapPromptArea(promptSubjectField), BorderLayout.CENTER);
 
         btnSuggestSubject = new JButton("Suggest", SvgIconFactory.get(AppIcon.SUGGEST));
         btnSuggestSubject.setFont(new Font("SansSerif", Font.BOLD, 12));
@@ -184,7 +182,10 @@ public class PromptLabView extends JPanel {
         btnSuggestSubject.addActionListener(e -> {
             if (controller != null) controller.onSuggestSubject();
         });
-        subjectRow.add(btnSuggestSubject, BorderLayout.EAST);
+        JPanel suggestWrap = new JPanel(new BorderLayout());
+        suggestWrap.setOpaque(false);
+        suggestWrap.add(btnSuggestSubject, BorderLayout.NORTH);
+        subjectRow.add(suggestWrap, BorderLayout.EAST);
 
         leftPanel.add(subjectRow);
         leftPanel.add(Box.createVerticalStrut(5));
@@ -206,14 +207,11 @@ public class PromptLabView extends JPanel {
         leftPanel.add(lblNegative);
         leftPanel.add(Box.createVerticalStrut(4));
 
-        promptNegativeField = new JTextField(DEFAULT_NEGATIVE_PROMPT);
-        promptNegativeField.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        promptNegativeField.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        promptNegativeField.setMinimumSize(new Dimension(80, 32));
-        promptNegativeField.setPreferredSize(new Dimension(100, 32));
-        promptNegativeField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        promptNegativeField = createPromptArea(DEFAULT_NEGATIVE_PROMPT, 12);
         de.tki.comfyuicompanion.ui.autocomplete.PromptAutocompletePopup.install(promptNegativeField);
-        leftPanel.add(promptNegativeField);
+        JScrollPane negativeScroll = wrapPromptArea(promptNegativeField);
+        negativeScroll.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        leftPanel.add(negativeScroll);
         leftPanel.add(Box.createVerticalStrut(10));
 
         // Image Input Field (Hidden by default, shown for img2img/inpaint)
@@ -372,10 +370,8 @@ public class PromptLabView extends JPanel {
         consoleScroll.setBorder(BorderFactory.createEmptyBorder());
         rightBottomPanel.add(consoleScroll, BorderLayout.CENTER);
 
-        btnSendToComfy = new JButton("Send to ComfyUI", SvgIconFactory.get(AppIcon.SEND));
-        btnSendToComfy.setFont(new Font("SansSerif", Font.BOLD, 14));
-        btnSendToComfy.putClientProperty("Button.background", new Color(255, 204, 0));
-        btnSendToComfy.putClientProperty("Button.foreground", Color.BLACK);
+        btnSendToComfy = new GradientButton("Send to ComfyUI", SvgIconFactory.get(AppIcon.SEND));
+        btnSendToComfy.setFont(new Font("SansSerif", Font.BOLD, 15));
         btnSendToComfy.setPreferredSize(new Dimension(0, 45));
         btnSendToComfy.setEnabled(false);
         btnSendToComfy.setToolTipText("No ready blueprints or local models available. Download models or configure paths first.");
@@ -437,14 +433,14 @@ public class PromptLabView extends JPanel {
 
     public JComboBox<String> getPromptModelCombo() { return promptModelCombo; }
     public JLabel getPromptPresetLabel() { return promptPresetLabel; }
-    public JTextField getPromptSubjectField() { return promptSubjectField; }
+    public JTextComponent getPromptSubjectField() { return promptSubjectField; }
     public JButton getBtnSuggestSubject() { return btnSuggestSubject; }
     public JComboBox<de.tki.comfyuicompanion.service.impl.LocalGemmaService.LlmModelPreset> getPromptAiModelCombo() { return promptAiModelCombo; }
     public PromptLabSuggestionsPanel getSuggestionsPanel() { return suggestionsPanel; }
     public JPanel getPromptSubjectSuggestionsWrapper() { return suggestionsPanel; }
     public JPanel getPromptSubjectSuggestionsPanel() { return suggestionsPanel.getListPanel(); }
     public CardPanel getPromptLabLeftPanel() { return promptLabLeftPanel; }
-    public JTextField getPromptNegativeField() { return promptNegativeField; }
+    public JTextComponent getPromptNegativeField() { return promptNegativeField; }
     public JPanel getPromptImageInputPanel() { return promptImageInputPanel; }
     public JTextField getPromptImageFileField() { return promptImageFileField; }
     public File getSelectedInputImage() { return selectedInputImage; }
@@ -476,4 +472,22 @@ public class PromptLabView extends JPanel {
     public JCheckBox getChkAnime() { return chkAnime; }
     public JCheckBox getChkFantasy() { return chkFantasy; }
     public JCheckBox getChkSketch() { return chkSketch; }
+
+    private static JTextArea createPromptArea(String text, int fontSize) {
+        JTextArea area = new JTextArea(text);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setRows(3);
+        area.setFont(new Font("SansSerif", Font.PLAIN, fontSize));
+        area.setMargin(new java.awt.Insets(6, 8, 6, 8));
+        return area;
+    }
+
+    private static JScrollPane wrapPromptArea(JTextArea area) {
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setMinimumSize(new Dimension(80, 78));
+        scroll.setPreferredSize(new Dimension(120, 88));
+        scroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
+        return scroll;
+    }
 }

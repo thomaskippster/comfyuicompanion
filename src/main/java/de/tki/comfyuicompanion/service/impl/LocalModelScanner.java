@@ -67,7 +67,7 @@ public class LocalModelScanner {
         Map<String, List<Path>> extraPaths = pathResolver != null ? pathResolver.getAllExtraModelPaths() : Map.of();
         for (Map.Entry<String, List<Path>> entry : extraPaths.entrySet()) {
             String type = entry.getKey();
-            for (Path extraPath : entry.getValue()) {
+            for (Path extraPath : List.copyOf(entry.getValue())) {
                 if (extraPath == null || !Files.exists(extraPath) || !Files.isDirectory(extraPath)) {
                     continue;
                 }

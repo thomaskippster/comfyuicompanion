@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.tki.comfyuicompanion.domain.CivitaiModelEntry;
 import de.tki.comfyuicompanion.domain.ModelInfo;
 import de.tki.comfyuicompanion.service.IConfigService;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.workflow.ArchitectureProfile;
 import de.tki.comfyuicompanion.service.workflow.ArchitectureProfileCatalog;
 import de.tki.comfyuicompanion.service.workflow.GenericWorkflowBuilder;
@@ -69,6 +70,16 @@ public class CivitaiGuiWorkflowBuilder {
         this.workflowFileResolver = workflowFileResolver != null ? workflowFileResolver : new CivitaiWorkflowFileResolver(this.objectMapper, this.configService, null);
         this.profileCatalog = profileCatalog != null ? profileCatalog : new ArchitectureProfileCatalog();
         this.workflowBuilder = new GenericWorkflowBuilder(this.objectMapper, this.nodeFactory);
+    }
+
+    /**
+     * Forwards the detected machine plan to the canvas builder used for Model Hub workflows.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    @Autowired(required = false)
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.workflowBuilder.setHardwareProfileService(hardwareProfileService);
     }
 
     public CivitaiGuiWorkflowBuilder(

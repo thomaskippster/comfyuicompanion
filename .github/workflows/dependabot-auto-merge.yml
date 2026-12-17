@@ -1,22 +1,21 @@
 name: Dependabot Auto-Merge
 
+# Use pull_request (not pull_request_target) so Dependabot PR code is never
+# checked out with write privileges from the base branch context.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  auto-merge:
+  verify:
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
     steps:
       - name: Checkout PR Code
         uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
@@ -28,10 +27,20 @@ jobs:
       - name: Verify Build
         run: mvn -B clean test-compile
 
-      - name: Approve and Merge Dependabot PR
+  auto-merge:
+    needs: verify
+    runs-on: ubuntu-latest
+    if: github.actor == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Enable auto-merge for Dependabot PR
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh pr review --approve "$PR_URL" || true
-          gh pr merge --squash --delete-branch "$PR_URL" || gh pr merge --auto --squash --delete-branch "$PR_URL"
+          # Auto-merge only. Required CI checks still gate the merge.
+          # Do not fall back to an immediate squash merge.
+          gh pr merge --auto --squash --delete-branch "$PR_URL"

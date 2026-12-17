@@ -2,11 +2,13 @@ package de.tki.comfyuicompanion.service.pipeline;
 
 import de.tki.comfyuicompanion.domain.ComfyTemplate;
 import de.tki.comfyuicompanion.domain.HardwareProfile;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.Scene;
 import de.tki.comfyuicompanion.service.IComfyTemplateService;
 import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.IModelArchitectureService;
 import de.tki.comfyuicompanion.service.PromptBlueprintApiService;
+import de.tki.comfyuicompanion.service.render.FrameBudget;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -142,7 +144,23 @@ public class VideoWorkflowBuilder {
         int width = scene.getWidth() > 0 ? scene.getWidth() : 832;
         int height = scene.getHeight() > 0 ? scene.getHeight() : 480;
 
-        if (hardwareProfileService != null) {
+        float duration = 5.0f;
+        if (scene.getEndFrame() > scene.getStartFrame()) {
+            duration = Math.max(1.0f, (scene.getEndFrame() - scene.getStartFrame()) / 24.0f);
+        }
+        float fps = 16.0f;
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        if (renderPlan != null) {
+            FrameBudget.Fit fit = FrameBudget.fit(width, height, duration, fps, renderPlan);
+            if (fit.width() != width || fit.height() != height) {
+                logger.warn("⚠️ [VideoWorkflowBuilder] Resolution {}x{} exceeds the machine budget. Fitting to {}x{} at {} fps.",
+                        width, height, fit.width(), fit.height(), fit.framesPerSecond());
+            }
+            width = fit.width();
+            height = fit.height();
+            duration = fit.durationSeconds();
+            fps = fit.framesPerSecond();
+        } else if (hardwareProfileService != null) {
             HardwareProfile profile = hardwareProfileService.getHardwareProfile();
             if (profile != null && profile.tier() != null && profile.isWeakSystem()) {
                 long maxSafe = profile.tier().getMaxSafePixels();
@@ -155,23 +173,19 @@ public class VideoWorkflowBuilder {
                     height = targetH;
                 }
             }
+            width = Math.max(256, (width / 16) * 16);
+            height = Math.max(256, (height / 16) * 16);
+        } else {
+            width = Math.max(256, (width / 16) * 16);
+            height = Math.max(256, (height / 16) * 16);
         }
-
-        width = Math.max(256, (width / 16) * 16);
-        height = Math.max(256, (height / 16) * 16);
-
-        float duration = 5.0f;
-        if (scene.getEndFrame() > scene.getStartFrame()) {
-            duration = Math.max(1.0f, (scene.getEndFrame() - scene.getStartFrame()) / 24.0f);
-        }
-        float fps = 16.0f;
-        int userSteps = scene.getSteps() > 0 ? scene.getSteps() : 20;
+        int userSteps = scene.getSteps() > 0 ? scene.getSteps() : (renderPlan != null ? renderPlan.videoSteps() : 20);
         boolean enableLora = userSteps <= 4;
         int stepsNoLora = enableLora ? 20 : userSteps;
         int stepsLora = 4;
         int splitStepNoLora = Math.max(1, stepsNoLora / 2);
         int splitStepLora = Math.max(1, stepsLora / 2);
-        double userCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : 3.5;
+        double userCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : (renderPlan != null ? renderPlan.videoCfg() : 3.5);
         if (userCfg > 5.0) userCfg = 4.0;
         double cfgNoLora = userCfg;
         double cfgLora = 1.0;

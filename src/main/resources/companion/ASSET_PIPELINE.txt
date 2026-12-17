@@ -1,0 +1,59 @@
+Retro-monitor companion asset pipeline
+======================================
+
+Pixel is an original serious technical companion: a compact vintage CRT on two thin
+mechanical legs. The housing is warm off-white beige plastic with slight yellowing,
+texture, rounded corners, a deep box back, mold seams, and ventilation slots on the
+side and under the screen. The curved dark glass shows a pixel-art face in green-cyan
+phosphor. A round knob and a green power LED sit under the screen on the right.
+Arms and legs are dark gunmetal with visible joints. The hands have four mechanical
+fingers. A segmented power cable leaves the back and ends in a plug. No brand marks.
+
+Frames, about 768x1344, full body, flat magenta #FF00FF background:
+
+  src/main/resources/companion/pixel-full-idle.jpg
+  src/main/resources/companion/pixel-full-blink.jpg
+  src/main/resources/companion/pixel-full-flicker.jpg
+  src/main/resources/companion/pixel-full-think.jpg
+  src/main/resources/companion/pixel-full-walk-a.jpg
+  src/main/resources/companion/pixel-full-walk-b.jpg
+  src/main/resources/companion/pixel-full-walk-c.jpg
+  src/main/resources/companion/pixel-full-hop.jpg
+  src/main/resources/companion/pixel-full-jump.jpg
+  src/main/resources/companion/pixel-full-point.jpg
+  src/main/resources/companion/pixel-full-talk.jpg
+
+The app flood-fills the magenta from the edges, drops stray shadow islands, feathers
+the fringe, and crops to the character. Walk plays A, passing, B, passing, with a
+small body bob. Idle swaps blink and a one-line screen flicker. Thinking shows the
+ellipsis face. Talk swaps the open pixel mouth with the smile. Point uses the
+extended arm and eyes looking left, toward the speech bubble.
+
+Local ComfyUI, one seed for every pose, the idle image as the reference. No keys, tokens, or paths.
+
+Positive:
+semi-realistic stylized 3D render of an original vintage CRT monitor robot, serious technical instrument,
+highly detailed, warm off-white beige plastic with slight yellowing and texture, rounded corners,
+deep box back, mold seams, ventilation slots on the side and under the screen,
+curved dark glass with scanlines and a glass reflection, green-cyan pixel-art face,
+round knob and small green power LED under the screen on the right,
+thin dark gunmetal articulated arms and legs, round joints, four-finger mechanical hands,
+round rubber-soled feet, segmented power cable from the back ending in a plug,
+warm rim light, full body centered, flat pure magenta background #FF00FF, no floor, no shadow, no text, no logo
+
+One pose line:
+- standing idle, one hand raised in a small wave, two square pixel eyes and a small pixel smile
+- same pose, eyes closed as two short horizontal phosphor bars
+- same pose, one bright scanline across a dimmer screen
+- same pose, three pixel dots as an ellipsis instead of the smile
+- walking, right leg forward, arms swinging
+- walking, left leg forward, arms swinging the other way
+- passing walk, both feet close under the body
+- small hop, both feet just off the ground, knees bent
+- higher jump, knees tucked, power cable swung out to the side
+- left arm pointing left, pixel eyes shifted left
+- same idle pose, pixel mouth open as a tall phosphor rectangle
+
+Negative:
+lowres, blurry, extra fingers, cropped, text, watermark, logo, brand mark, Apple, Macintosh,
+cute mascot, chibi, toy, cartoon animal, nsfw

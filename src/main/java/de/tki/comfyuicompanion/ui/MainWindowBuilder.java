@@ -160,6 +160,10 @@ public class MainWindowBuilder {
                 processController, lifecycleService, profileManager, startComfyHandler);
 
         components.mainTabs = new JTabbedPane();
+        components.mainTabs.setOpaque(true);
+        components.mainTabs.putClientProperty("JTabbedPane.tabHeight", 40);
+        components.mainTabs.putClientProperty("JTabbedPane.showTabSeparators", false);
+        components.mainTabs.putClientProperty("JTabbedPane.tabSelectionHeight", 3);
 
         // Dashboard
         components.dashboardPanelCoordinator = new MainDashboardPanel(main, configService, profileManager,
@@ -248,8 +252,7 @@ public class MainWindowBuilder {
         components.footerPanel.setOpaque(false);
         components.footerDisclaimerLabel = new JLabel("Built for ComfyUI · not affiliated with ComfyUI");
         components.footerDisclaimerLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        boolean darkTheme = configService != null && configService.isDarkMode();
-        components.footerDisclaimerLabel.setForeground(darkTheme ? new Color(112, 138, 144) : new Color(120, 130, 140));
+        components.footerDisclaimerLabel.setForeground(ThemeManager.getTextSecondaryColor());
         components.footerPanel.add(components.footerDisclaimerLabel);
 
         rootPanel.add(components.headerBar, BorderLayout.NORTH);
@@ -303,13 +306,17 @@ public class MainWindowBuilder {
 
             if (components.dashboardPanelCoordinator != null && components.dashboardPanelCoordinator.getComfyConsoleArea() != null) {
                 JTextArea area = components.dashboardPanelCoordinator.getComfyConsoleArea();
-                if (darkMode) {
-                    area.setBackground(UIManager.getColor("TextArea.background"));
-                    area.setForeground(UIManager.getColor("TextArea.foreground"));
-                } else {
-                    area.setBackground(new Color(245, 247, 250));
-                    area.setForeground(new Color(30, 30, 30));
-                }
+                area.setBackground(UIManager.getColor("TextArea.background"));
+                area.setForeground(UIManager.getColor("TextArea.foreground"));
+            }
+            if (components.mainTabs != null) {
+                components.mainTabs.setBackground(ThemeManager.getAppBackgroundColor());
+                components.mainTabs.setForeground(ThemeManager.getTextColor());
+                components.mainTabs.setOpaque(true);
+            }
+            if (components.headerBar != null) {
+                components.headerBar.setBackground(ThemeManager.getAppBackgroundColor());
+                components.headerBar.setOpaque(true);
             }
 
             if (components.dashboardPanel != null) SwingUtilities.updateComponentTreeUI(components.dashboardPanel);
@@ -334,7 +341,7 @@ public class MainWindowBuilder {
             if (components.galleryPanel != null) SwingUtilities.updateComponentTreeUI(components.galleryPanel);
             if (components.settingsPanel != null) SwingUtilities.updateComponentTreeUI(components.settingsPanel);
             if (components.footerDisclaimerLabel != null) {
-                components.footerDisclaimerLabel.setForeground(darkMode ? new Color(112, 138, 144) : new Color(120, 130, 140));
+                components.footerDisclaimerLabel.setForeground(ThemeManager.getTextSecondaryColor());
             }
 
             FlatLaf.updateUI();

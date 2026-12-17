@@ -374,7 +374,7 @@ public class BlueprintGalleryTab extends JPanel {
      * @param darkMode true for dark mode, false for light mode
      */
     public void updateTheme(boolean darkMode) {
-        setBackground(darkMode ? new Color(15, 16, 21) : new Color(245, 247, 250));
+        setBackground(ThemeManager.getAppBackgroundColor());
         if (headerToolbar != null) headerToolbar.updateTheme(darkMode);
         if (vaultPanel != null) vaultPanel.updateTheme(darkMode);
         if (gridRenderer != null) gridRenderer.updateTheme(darkMode);

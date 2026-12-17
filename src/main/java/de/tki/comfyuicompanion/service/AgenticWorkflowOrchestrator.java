@@ -1,6 +1,7 @@
 package de.tki.comfyuicompanion.service;
 
 import de.tki.comfyuicompanion.client.ComfyHttpClient;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.graph.ComfyWorkflow;
 import de.tki.comfyuicompanion.domain.llm.GenerationIntent;
 import de.tki.comfyuicompanion.service.graph.WorkflowBuilder;
@@ -34,6 +35,7 @@ public class AgenticWorkflowOrchestrator {
     private final SafetensorsInspectorService inspectorService;
     private final ComfyHttpClient comfyHttpClient;
     private final ResourceGapAnalyzer gapAnalyzer;
+    private IHardwareProfileService hardwareProfileService;
 
     public AgenticWorkflowOrchestrator(de.tki.comfyuicompanion.service.llm.ILlmRoutingService llmRoutingService,
                                        SafetensorsInspectorService inspectorService,
@@ -43,6 +45,17 @@ public class AgenticWorkflowOrchestrator {
         this.inspectorService = inspectorService;
         this.comfyHttpClient = comfyHttpClient;
         this.gapAnalyzer = gapAnalyzer;
+    }
+
+    /**
+     * Supplies the detected machine plan used for still-image size, steps, and upscale tiles.
+     * Turbo, LCM, and Lightning checkpoints keep their own short sampling schedule.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     /**
@@ -107,27 +120,32 @@ public class AgenticWorkflowOrchestrator {
                 .link("clip", clipSourceId, clipSourceIndex)
                 .getId();
 
-        // 2. Aspect Ratio / Resolution logic
-        int width = 1024, height = 1024;
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+
+        int width = renderPlan != null ? renderPlan.imageSquare() : 1024;
+        int height = renderPlan != null ? renderPlan.imageSquare() : 1024;
         if ("16:9".equals(intent.getTargetAspectRatio())) {
-            width = 1344; height = 768;
+            width = renderPlan != null ? renderPlan.landscapeWidth() : 1344;
+            height = renderPlan != null ? renderPlan.landscapeHeight() : 768;
         }
 
         String emptyLatentId = builder.addNode("EmptyLatentImage")
                 .param("width", width).param("height", height).param("batch_size", 1).getId();
 
-        // --- 2.5 Heuristics: KSampler parameters for Turbo / LCM models ---
-        int steps = 20;
-        double cfg = 7.0;
-        String samplerName = "euler";
-        String scheduler = "normal";
+        int steps = renderPlan != null ? renderPlan.imageSteps() : 20;
+        double cfg = renderPlan != null ? renderPlan.imageCfg() : 7.0;
+        String samplerName = renderPlan != null ? renderPlan.samplerName() : "euler";
+        String scheduler = renderPlan != null ? renderPlan.scheduler() : "normal";
+        int faceGuide = renderPlan != null ? renderPlan.faceGuideSize() : 256;
+        double upscaleBy = renderPlan != null ? renderPlan.upscaleBy() : 2.0;
+        int tileSize = renderPlan != null ? renderPlan.tileSize() : 512;
 
         String lowerModelName = finalModelName.toLowerCase();
         if (lowerModelName.contains("turbo") || lowerModelName.contains("lcm") || lowerModelName.contains("lightning") || "z_image_turbo_bf16.safetensors".equals(lowerModelName)) {
             logger.info("Turbo model detected ({}). Reducing steps and CFG to prevent noise artifacts.", finalModelName);
             steps = 4;
             cfg = 1.5;
-            samplerName = "lcm"; // Optimal for turbo/lcm or euler_ancestral
+            samplerName = "lcm";
             scheduler = "sgm_uniform";
         }
 
@@ -153,7 +171,7 @@ public class AgenticWorkflowOrchestrator {
                     .param("detector_model", "bbox/face_yolov8m.pt").getId();
 
             String faceDetailerId = builder.addNode("FaceDetailer")
-                    .param("guide_size", 256)
+                    .param("guide_size", faceGuide)
                     .param("guide_size_for", true)
                     .param("max_size", 768)
                     .param("seed", System.currentTimeMillis() % 1000000)
@@ -179,12 +197,12 @@ public class AgenticWorkflowOrchestrator {
                     .param("model_name", "4x-UltraSharp.pth").getId(); // Standard Upscaler Model (Beispiel)
 
             String ultimateUpscaleId = builder.addNode("UltimateSDUpscale")
-                    .param("upscale_by", 2.0)
+                    .param("upscale_by", upscaleBy)
                     .param("seed", System.currentTimeMillis() % 1000000)
                     .param("steps", steps).param("cfg", cfg)
                     .param("sampler_name", samplerName).param("scheduler", scheduler).param("denoise", 0.2)
                     .param("mode_type", "Linear")
-                    .param("tile_width", 512).param("tile_height", 512)
+                    .param("tile_width", tileSize).param("tile_height", tileSize)
                     .param("mask_blur", 8).param("tile_padding", 32)
                     .param("seam_fix_mode", "None").param("seam_fix_denoise", 1.0)
                     .param("seam_fix_width", 64).param("seam_fix_mask_blur", 8)

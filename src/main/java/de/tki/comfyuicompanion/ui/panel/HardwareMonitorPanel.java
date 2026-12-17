@@ -1,6 +1,8 @@
 package de.tki.comfyuicompanion.ui.panel;
 
 import de.tki.comfyuicompanion.service.impl.HardwareMonitorService;
+import de.tki.comfyuicompanion.ui.ThemeManager;
+import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
 
 import javax.swing.*;
 import java.awt.*;
@@ -16,8 +18,13 @@ public class HardwareMonitorPanel extends JPanel {
     private final JProgressBar progressRam = new JProgressBar(0, 100);
     private final JProgressBar progressGpu = new JProgressBar(0, 100);
     private final JProgressBar progressVram = new JProgressBar(0, 100);
-    private final JLabel lblGpuName = new JLabel("GPU: N/A");
+    private final JLabel lblGpuName = new JLabel("GPU: Not detected");
+    private final JLabel lblNvidiaSmi = new JLabel("nvidia-smi: N/A");
     private final JPanel gpuPanel = new JPanel(new GridBagLayout());
+    private final JPanel gpuNotice = new JPanel(new BorderLayout());
+    private JPanel gpuLoadRow;
+    private JPanel vramRow;
+    private boolean gpuDetected;
 
     private HardwareMonitorService hardwareMonitorService;
 
@@ -73,14 +80,53 @@ public class HardwareMonitorPanel extends JPanel {
         lblGpuName.setFont(new Font("SansSerif", Font.BOLD, 12));
         gpuPanel.add(lblGpuName, gpuGbc);
 
+        gpuLoadRow = createSlimStatPanel("GPU Load", progressGpu);
+        vramRow = createSlimStatPanel("VRAM Usage", progressVram);
+
         gpuGbc.gridy++;
-        gpuPanel.add(createSlimStatPanel("GPU Load", progressGpu), gpuGbc);
+        gpuPanel.add(gpuLoadRow, gpuGbc);
 
         gpuGbc.gridy++;
         gpuGbc.insets = new Insets(5, 0, 5, 0);
-        gpuPanel.add(createSlimStatPanel("VRAM Usage", progressVram), gpuGbc);
+        gpuPanel.add(vramRow, gpuGbc);
 
+        lblNvidiaSmi.setFont(new Font("SansSerif", Font.BOLD, 12));
+        gpuNotice.setOpaque(true);
+        gpuNotice.add(lblNvidiaSmi, BorderLayout.CENTER);
+        styleGpuNotice(false);
+
+        gpuGbc.gridy++;
+        gpuGbc.insets = new Insets(6, 0, 0, 0);
+        gpuPanel.add(gpuNotice, gpuGbc);
+
+        applyGpuVisibility(false);
         add(gpuPanel, gbc);
+    }
+
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (gpuNotice != null) {
+            styleGpuNotice(gpuDetected);
+        }
+    }
+
+    private void styleGpuNotice(boolean detected) {
+        boolean dark = ThemeManager.isDarkMode();
+        gpuNotice.setBackground(detected ? CreativeStudioPalette.card(dark) : CreativeStudioPalette.warningBackground(dark));
+        gpuNotice.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(detected ? CreativeStudioPalette.border(dark) : CreativeStudioPalette.WARNING_BORDER, 1),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        lblNvidiaSmi.setForeground(detected ? CreativeStudioPalette.teal(dark) : CreativeStudioPalette.warningForeground(dark));
+    }
+
+    private void applyGpuVisibility(boolean detected) {
+        gpuDetected = detected;
+        gpuPanel.setVisible(true);
+        if (gpuLoadRow != null) gpuLoadRow.setVisible(detected);
+        if (vramRow != null) vramRow.setVisible(detected);
+        gpuNotice.setVisible(true);
+        styleGpuNotice(detected);
     }
 
     /**
@@ -124,9 +170,11 @@ public class HardwareMonitorPanel extends JPanel {
                 valLbl.setText(String.format(Locale.GERMANY, "%.1f GB / %.1f GB (%d%%)", usedGb, totalGb, pct));
             }
         }
-        if (stats.gpuName != null && !"N/A".equals(stats.gpuName)) {
-            if (gpuPanel != null) gpuPanel.setVisible(true);
+        boolean detected = stats.gpuName != null && !"N/A".equals(stats.gpuName);
+        applyGpuVisibility(detected);
+        if (detected) {
             if (lblGpuName != null) lblGpuName.setText("GPU: " + stats.gpuName);
+            lblNvidiaSmi.setText("nvidia-smi: " + stats.gpuName);
             if (progressGpu != null) {
                 progressGpu.setValue(stats.gpuUtilization);
                 if (progressGpu.getClientProperty("valueLabel") instanceof JLabel valLbl) {
@@ -143,7 +191,8 @@ public class HardwareMonitorPanel extends JPanel {
                 }
             }
         } else {
-            if (gpuPanel != null) gpuPanel.setVisible(false);
+            if (lblGpuName != null) lblGpuName.setText("GPU: Not detected");
+            lblNvidiaSmi.setText("nvidia-smi: N/A");
         }
     }
 

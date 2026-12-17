@@ -1,7 +1,10 @@
 package de.tki.comfyuicompanion.service.pipeline;
 
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.Scene;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.IVideoVramOptimizer;
+import de.tki.comfyuicompanion.service.render.FrameBudget;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -31,23 +34,39 @@ public class FastWanWorkflowBuilder {
     private final ComfyNodeInspectionClient inspectionClient;
     private final IVideoVramOptimizer vramOptimizer;
     private final de.tki.comfyuicompanion.service.IFileSystemLinkService fileSystemLinkService;
+    private final IHardwareProfileService hardwareProfileService;
 
     public FastWanWorkflowBuilder() {
         this(null, null, null);
     }
 
     public FastWanWorkflowBuilder(ComfyNodeInspectionClient inspectionClient, IVideoVramOptimizer vramOptimizer) {
-        this(inspectionClient, vramOptimizer, null);
+        this(inspectionClient, vramOptimizer, null, null);
     }
 
+    public FastWanWorkflowBuilder(
+            ComfyNodeInspectionClient inspectionClient,
+            IVideoVramOptimizer vramOptimizer,
+            de.tki.comfyuicompanion.service.IFileSystemLinkService fileSystemLinkService) {
+        this(inspectionClient, vramOptimizer, fileSystemLinkService, null);
+    }
+
+    /**
+     * @param inspectionClient       node and model inspection client
+     * @param vramOptimizer          VRAM optimization pipeline
+     * @param fileSystemLinkService  filesystem link helper
+     * @param hardwareProfileService detected machine plan, optional
+     */
     @Autowired
     public FastWanWorkflowBuilder(
             @Autowired(required = false) ComfyNodeInspectionClient inspectionClient,
             @Autowired(required = false) IVideoVramOptimizer vramOptimizer,
-            @Autowired(required = false) de.tki.comfyuicompanion.service.IFileSystemLinkService fileSystemLinkService) {
+            @Autowired(required = false) de.tki.comfyuicompanion.service.IFileSystemLinkService fileSystemLinkService,
+            @Autowired(required = false) IHardwareProfileService hardwareProfileService) {
         this.inspectionClient = inspectionClient != null ? inspectionClient : new ComfyNodeInspectionClient();
         this.vramOptimizer = vramOptimizer != null ? vramOptimizer : new VideoVramOptimizer();
         this.fileSystemLinkService = fileSystemLinkService != null ? fileSystemLinkService : new de.tki.comfyuicompanion.service.impl.FileSystemLinkService();
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     /**
@@ -84,18 +103,27 @@ public class FastWanWorkflowBuilder {
 
         int width = scene.getWidth() > 0 ? scene.getWidth() : 832;
         int height = scene.getHeight() > 0 ? scene.getHeight() : 480;
-        width = Math.max(256, (width / 32) * 32);
-        height = Math.max(256, (height / 32) * 32);
-
         float duration = 5.0f;
         if (scene.getEndFrame() > scene.getStartFrame()) {
             duration = Math.max(1.0f, (scene.getEndFrame() - scene.getStartFrame()) / 24.0f);
         }
         float fps = 16.0f;
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        if (renderPlan != null) {
+            FrameBudget.Fit fit = FrameBudget.fit(width, height, duration, fps, renderPlan);
+            width = fit.width();
+            height = fit.height();
+            duration = fit.durationSeconds();
+            fps = fit.framesPerSecond();
+        }
+        width = Math.max(256, (width / 32) * 32);
+        height = Math.max(256, (height / 32) * 32);
 
         // FastWan 5B full attention is optimized for 6 sampling steps and CFG 1.0
-        int steps = (scene.getSteps() > 0 && scene.getSteps() <= 12) ? scene.getSteps() : 6;
-        double cfg = (scene.getCfgScale() > 0 && scene.getCfgScale() <= 3.0) ? scene.getCfgScale() : 1.0;
+        int plannedSteps = renderPlan != null ? renderPlan.videoSteps() : 6;
+        int steps = (scene.getSteps() > 0 && scene.getSteps() <= 12) ? scene.getSteps() : Math.min(12, Math.max(1, plannedSteps));
+        double plannedCfg = renderPlan != null ? renderPlan.videoCfg() : 1.0;
+        double cfg = (scene.getCfgScale() > 0 && scene.getCfgScale() <= 3.0) ? scene.getCfgScale() : Math.min(3.0, Math.max(0.5, plannedCfg));
 
         String baseNegative = "blurry, out of focus, distorted, abstract blobs, static, artifacts, watermark, low quality, worst quality";
         String negativePrompt = (scene.getNegativePrompt() != null && !scene.getNegativePrompt().isBlank())

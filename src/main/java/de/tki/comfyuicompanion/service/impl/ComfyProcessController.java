@@ -36,6 +36,8 @@ public class ComfyProcessController {
 
     private volatile Process currentProcess;
     private final java.util.concurrent.atomic.AtomicBoolean stopping = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean launchAttempted = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean launchInProgress = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.atomic.AtomicBoolean guiLineShown = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final AtomicReference<String> detectedUrl = new AtomicReference<>();
     private final Pattern urlPattern = Pattern.compile("(https?://[\\d\\.]+(?::\\d+)?)");
@@ -82,7 +84,9 @@ public class ComfyProcessController {
             return CompletableFuture.completedFuture(-1);
         }
         detectedUrl.set(null);
-        return CompletableFuture.supplyAsync(() -> {
+        launchAttempted.set(true);
+        launchInProgress.set(true);
+        CompletableFuture<Integer> launch = CompletableFuture.supplyAsync(() -> {
             try {
                 List<String> command = new ArrayList<>();
                 
@@ -313,6 +317,16 @@ public class ComfyProcessController {
                 throw new RuntimeException(e);
             }
         });
+        launch.whenComplete((code, error) -> launchInProgress.set(false));
+        return launch;
+    }
+
+    /**
+     * True after a start button launched ComfyUI and that process is no longer starting or running.
+     * A quiet port before the first start, and a stop the user asked for, stay quiet.
+     */
+    public boolean shouldReportUnreachable() {
+        return launchAttempted.get() && !launchInProgress.get();
     }
 
     private void captureStream(java.io.InputStream is, Consumer<String> consumer) {
@@ -335,6 +349,7 @@ public class ComfyProcessController {
         if (stopping.getAndSet(true)) {
             return;
         }
+        launchAttempted.set(false);
         try {
             guiLineShown.set(false);
             if (currentProcess != null && currentProcess.isAlive()) {

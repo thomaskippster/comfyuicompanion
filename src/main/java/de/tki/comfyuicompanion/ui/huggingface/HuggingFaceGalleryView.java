@@ -12,6 +12,7 @@ import de.tki.comfyuicompanion.domain.WorkflowDescriptor;
 import de.tki.comfyuicompanion.service.vault.WorkflowVaultCoordinator;
 import de.tki.comfyuicompanion.service.workflow.IWorkflowSourceStrategy;
 import de.tki.comfyuicompanion.service.workflow.impl.HuggingFaceWorkflowStrategy;
+import de.tki.comfyuicompanion.ui.ThemeManager;
 import de.tki.comfyuicompanion.ui.workflow.UnifiedWorkflowDetailsDialog;
 
 import org.slf4j.LoggerFactory;
@@ -309,7 +310,7 @@ public class HuggingFaceGalleryView extends JPanel {
      * @param darkMode true for dark theme
      */
     public void updateTheme(boolean darkMode) {
-        setBackground(darkMode ? new Color(15, 16, 21) : new Color(245, 247, 250));
+        setBackground(ThemeManager.getAppBackgroundColor());
         headerToolbar.updateTheme(darkMode);
         gridRenderer.updateTheme(darkMode);
         repaint();

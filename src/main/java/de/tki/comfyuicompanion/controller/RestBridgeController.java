@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.impl.RestBridgeService;
+import de.tki.comfyuicompanion.service.impl.bridge.BridgeBearerAuth;
 import de.tki.comfyuicompanion.util.ConfigConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,7 +94,14 @@ public class RestBridgeController {
      */
     @PostMapping(value = "/api/workflow-ready", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse> workflowReady(
-            @RequestBody de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest request) {
+            @RequestBody de.tki.comfyuicompanion.dto.acl.WorkflowReadyAclRequest request,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            logger.warn("REST Bridge /api/workflow-ready: Unauthorized request.");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse.error("Unauthorized"));
+        }
+
         boolean accepted = restBridgeService.consumeWorkflowReady(request.toDomainPromptJson());
         if (accepted) {
             return ResponseEntity.ok(de.tki.comfyuicompanion.dto.acl.BridgeActionAclResponse.accepted());
@@ -110,7 +118,21 @@ public class RestBridgeController {
      * @return A Mono emitting a ResponseEntity containing the templates index JSON.
      */
     @GetMapping(value = "/api/templates", produces = MediaType.APPLICATION_JSON_VALUE)
-    public Mono<ResponseEntity<JsonNode>> getTemplates(@RequestParam(value = "baseUrl", required = false) String requestedBaseUrl) {
+    public Mono<ResponseEntity<JsonNode>> getTemplates(
+            @RequestParam(value = "baseUrl", required = false) String requestedBaseUrl,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            logger.warn("REST Bridge /api/templates: Unauthorized request.");
+            ObjectNode errNode = objectMapper.createObjectNode();
+            errNode.put("error", "Unauthorized");
+            return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(errNode));
+        }
+        if (requestedBaseUrl != null && !requestedBaseUrl.isBlank() && !isValidProxyUrl(requestedBaseUrl)) {
+            ObjectNode errNode = objectMapper.createObjectNode();
+            errNode.put("error", "baseUrl must be an http(s) loopback URL");
+            return Mono.just(ResponseEntity.badRequest().body(errNode));
+        }
+
         return restBridgeService.getTemplatesIndex(requestedBaseUrl, webClient, objectMapper)
                 .map(ResponseEntity::ok)
                 .onErrorResume(ex -> {
@@ -128,7 +150,13 @@ public class RestBridgeController {
      * @return A Mono emitting a ResponseEntity containing the byte array of the image.
      */
     @GetMapping("/api/preview")
-    public Mono<ResponseEntity<byte[]>> proxyPreview(@RequestParam("url") String remoteUrl) {
+    public Mono<ResponseEntity<byte[]>> proxyPreview(
+            @RequestParam("url") String remoteUrl,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authHeader) {
+        if (!isAuthorized(authHeader)) {
+            logger.warn("REST Bridge /api/preview: Unauthorized request.");
+            return Mono.just(ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+        }
         if (remoteUrl == null || !isValidProxyUrl(remoteUrl)) {
             return Mono.just(ResponseEntity.badRequest().build());
         }
@@ -166,14 +194,7 @@ public class RestBridgeController {
     }
 
     private boolean isAuthorized(String authHeader) {
-        String token = restBridgeService.getExpectedApiToken();
-        if (token == null || token.isBlank()) {
-            return true;
-        }
-        String expected = "Bearer " + token.trim();
-        return authHeader != null && java.security.MessageDigest.isEqual(
-                authHeader.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                expected.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return BridgeBearerAuth.isAuthorized(restBridgeService.getExpectedApiToken(), authHeader);
     }
 
     private boolean isValidProxyUrl(String urlStr) {

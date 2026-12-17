@@ -31,29 +31,20 @@ public final class VideoArchitectThemeHandler {
         if (videoPreviewLabel != null) {
             videoPreviewLabel.setBackground(UIManager.getColor("TextField.background"));
         }
+        Color surface = ThemeManager.getCardBackgroundColor();
         if (timelineListView != null) {
-            timelineListView.setBackground(darkMode ? new Color(15, 17, 22) : Color.WHITE);
+            timelineListView.setBackground(surface);
         }
         if (timelineScroll != null && timelineScroll.getViewport() != null) {
-            timelineScroll.getViewport().setBackground(darkMode ? new Color(15, 17, 22) : Color.WHITE);
+            timelineScroll.getViewport().setBackground(surface);
         }
         if (videoConsoleArea != null) {
-            if (darkMode) {
-                videoConsoleArea.setBackground(UIManager.getColor("TextArea.background"));
-                videoConsoleArea.setForeground(UIManager.getColor("TextArea.foreground"));
-            } else {
-                videoConsoleArea.setBackground(new Color(245, 247, 250));
-                videoConsoleArea.setForeground(new Color(30, 30, 30));
-            }
+            videoConsoleArea.setBackground(UIManager.getColor("TextArea.background"));
+            videoConsoleArea.setForeground(UIManager.getColor("TextArea.foreground"));
         }
         if (storyboardJsonArea != null) {
-            if (darkMode) {
-                storyboardJsonArea.setBackground(UIManager.getColor("TextArea.background"));
-                storyboardJsonArea.setForeground(UIManager.getColor("TextArea.foreground"));
-            } else {
-                storyboardJsonArea.setBackground(new Color(245, 247, 250));
-                storyboardJsonArea.setForeground(new Color(30, 30, 30));
-            }
+            storyboardJsonArea.setBackground(UIManager.getColor("TextArea.background"));
+            storyboardJsonArea.setForeground(UIManager.getColor("TextArea.foreground"));
         }
         if (btnSuggestSubject != null) {
             btnSuggestSubject.putClientProperty("Button.background", ThemeManager.getAccentColor());

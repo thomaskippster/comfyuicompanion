@@ -28,7 +28,7 @@ public record HardwareProfile(
 
     /** @return the formatted RAM string */
     public String formattedRam() {
-        if (systemRamBytes <= 0) return "Unbekannt";
+        if (systemRamBytes <= 0) return "Unknown";
         double gib = systemRamBytes / (1024.0 * 1024.0 * 1024.0);
         return String.format(java.util.Locale.US, "%.1f GiB", gib);
     }

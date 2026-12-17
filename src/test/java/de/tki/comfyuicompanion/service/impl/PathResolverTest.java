@@ -7,6 +7,10 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -70,5 +74,37 @@ class PathResolverTest {
         // if we implement recursive case-insensitive resolution.
         Path resolved = pathResolver.resolveCaseInsensitiveRecursive(tempDir, "MODELS/CHECKPOINTS");
         assertEquals(tempDir.resolve("models/checkpoints"), resolved);
+    }
+
+    @Test
+    void extraPathsStayStableWhileAnotherThreadRegistersThem(@TempDir Path extraDir) throws Exception {
+        Path archive = Files.createDirectory(extraDir.resolve("checkpoints"));
+        AtomicBoolean failed = new AtomicBoolean(false);
+        Thread writer = new Thread(() -> {
+            for (int i = 0; i < 400; i++) {
+                if (i % 40 == 0) {
+                    pathResolver.clearExtraModelPaths();
+                }
+                pathResolver.addExtraModelPath("checkpoints", archive);
+                pathResolver.addExtraModelPath("unet", archive);
+            }
+        });
+        writer.start();
+        for (int i = 0; i < 400; i++) {
+            try {
+                Map<String, List<Path>> snapshot = pathResolver.getAllExtraModelPaths();
+                for (List<Path> paths : snapshot.values()) {
+                    for (Path path : new ArrayList<>(paths)) {
+                        assertNotNull(path);
+                    }
+                }
+                assertNotNull(pathResolver.getModelPaths("checkpoints"));
+            } catch (RuntimeException ex) {
+                failed.set(true);
+                break;
+            }
+        }
+        writer.join();
+        assertFalse(failed.get(), "Reading extra model paths must not throw while they are rebuilt");
     }
 }

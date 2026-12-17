@@ -1,0 +1,152 @@
+package de.tki.comfyuicompanion.ui.companion;
+
+import de.tki.comfyuicompanion.service.companion.CompanionMood;
+
+import javax.imageio.ImageIO;
+import javax.swing.JComponent;
+import javax.swing.Timer;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Pixel, drawn if the full-body frames are missing. The overlay uses {@code pixel-full-*.jpg}.
+ */
+public class CompanionCharacterView extends JComponent {
+
+    private final Map<CompanionMood, BufferedImage> frames = loadFrames();
+    private final BufferedImage blink;
+    private CompanionMood mood = CompanionMood.IDLE;
+    private double phase = 0;
+    private int blinkTicks = 0;
+    private final Timer timer;
+
+    public CompanionCharacterView() {
+        blink = knockout(read("/companion/pixel-full-blink.jpg"));
+        timer = new Timer(140, e -> tick());
+        timer.setRepeats(true);
+        setOpaque(false);
+    }
+
+    public void setMood(CompanionMood mood) {
+        this.mood = mood == null ? CompanionMood.IDLE : mood;
+        repaint();
+    }
+
+    public void setAnimationRunning(boolean running) {
+        if (running) {
+            if (!timer.isRunning()) {
+                timer.start();
+            }
+        } else {
+            timer.stop();
+        }
+    }
+
+    @Override
+    public void addNotify() {
+        super.addNotify();
+        setAnimationRunning(true);
+    }
+
+    @Override
+    public void removeNotify() {
+        setAnimationRunning(false);
+        super.removeNotify();
+    }
+
+    private void tick() {
+        phase += 0.22;
+        if (blinkTicks > 0) {
+            blinkTicks--;
+        } else if ((mood == CompanionMood.IDLE || mood == CompanionMood.HAPPY) && Math.sin(phase) > 0.97) {
+            blinkTicks = 2;
+        }
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        int arc = 22;
+        g2.setColor(new Color(0x141726));
+        g2.fillRoundRect(0, 0, getWidth(), getHeight(), arc, arc);
+
+        BufferedImage image = blinkTicks > 0 && blink != null ? blink : frames.get(mood);
+        if (image == null) {
+            image = frames.get(CompanionMood.IDLE);
+        }
+        RoundRectangle2D clip = new RoundRectangle2D.Float(1, 1, getWidth() - 2f, getHeight() - 2f, arc, arc);
+        g2.setClip(clip);
+        if (image != null) {
+            double breath = 1.0 + Math.sin(phase) * 0.012;
+            int targetW = (int) Math.round(getWidth() * breath);
+            int targetH = (int) Math.round(targetW * (image.getHeight() / (double) image.getWidth()));
+            int x = (getWidth() - targetW) / 2;
+            int y = Math.max(0, (getHeight() - targetH) / 2);
+            g2.drawImage(image, x, y, targetW, targetH, null);
+        } else {
+            paintPlaceholder(g2);
+        }
+        g2.setClip(null);
+        g2.setColor(new Color(168, 85, 247, 90));
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, arc, arc);
+        g2.dispose();
+    }
+
+    private void paintPlaceholder(Graphics2D g2) {
+        int cx = getWidth() / 2;
+        int cy = getHeight() / 2 - 10;
+        g2.setColor(new Color(0xE4D7C3));
+        g2.fillRoundRect(cx - 48, cy - 70, 96, 78, 16, 16);
+        g2.setColor(new Color(0x10140F));
+        g2.fillRoundRect(cx - 36, cy - 58, 72, 48, 8, 8);
+        g2.setColor(new Color(0x3DDC97));
+        g2.fillRect(cx - 14, cy - 44, 8, 8);
+        g2.fillRect(cx + 6, cy - 44, 8, 8);
+        g2.setColor(new Color(0x5C6570));
+        g2.fillRoundRect(cx - 10, cy + 16, 8, 70, 4, 4);
+        g2.fillRoundRect(cx + 16, cy + 16, 8, 70, 4, 4);
+    }
+
+    private static Map<CompanionMood, BufferedImage> loadFrames() {
+        Map<CompanionMood, BufferedImage> loaded = new EnumMap<>(CompanionMood.class);
+        put(loaded, CompanionMood.IDLE, "/companion/pixel-full-idle.jpg");
+        put(loaded, CompanionMood.HAPPY, "/companion/pixel-full-idle.jpg");
+        put(loaded, CompanionMood.THINKING, "/companion/pixel-full-think.jpg");
+        put(loaded, CompanionMood.WARNING, "/companion/pixel-full-point.jpg");
+        return loaded;
+    }
+
+    private static void put(Map<CompanionMood, BufferedImage> target, CompanionMood mood, String resource) {
+        BufferedImage image = knockout(read(resource));
+        if (image != null) {
+            target.put(mood, image);
+        }
+    }
+
+    private static BufferedImage knockout(BufferedImage image) {
+        return image == null ? null : MiraSprites.knockOutMagenta(image);
+    }
+
+    private static BufferedImage read(String resource) {
+        try (var in = CompanionCharacterView.class.getResourceAsStream(resource)) {
+            if (in == null) {
+                return null;
+            }
+            return ImageIO.read(in);
+        } catch (IOException ex) {
+            return null;
+        }
+    }
+}

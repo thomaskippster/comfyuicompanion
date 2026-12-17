@@ -41,6 +41,8 @@ public class HardwareProfileServiceTest {
         assertTrue(cpuProfile.isWeakSystem());
         assertEquals("N/A (CPU)", cpuProfile.formattedVram());
         assertEquals("16.0 GiB", cpuProfile.formattedRam());
+        HardwareProfile unknownRam = new HardwareProfile("N/A", 0L, 0L, 4, false, HardwareTier.CPU_ONLY);
+        assertEquals("Unknown", unknownRam.formattedRam());
 
         HardwareProfile budgetProfile = new HardwareProfile("NVIDIA GeForce RTX 3060", 8L * GIB, 32L * GIB, 16, true, HardwareTier.BUDGET);
         assertTrue(budgetProfile.isWeakSystem());
@@ -67,10 +69,12 @@ public class HardwareProfileServiceTest {
 
         VideoPresetConfig budgetConfig = service.getRecommendedVideoConfig();
         assertNotNull(budgetConfig);
-        assertEquals("Text to Video (LTX-Video 0.9.5)", budgetConfig.recommendedModel(), "Budget system should recommend lightweight LTX-Video");
-        assertEquals(640, budgetConfig.defaultWidth());
-        assertEquals(360, budgetConfig.defaultHeight());
-        assertEquals("background_mode", budgetConfig.recommendedProfileId(), "Budget systems should recommend lowvram profile");
+        assertEquals("FastWan 5B (Wan 2.2 - 16GB VRAM)", budgetConfig.recommendedModel(), "8 GiB should run FastWan 5B rather than the 14B Wan model");
+        assertEquals(832, budgetConfig.defaultWidth());
+        assertEquals(480, budgetConfig.defaultHeight());
+        assertEquals(6, budgetConfig.defaultSteps());
+        assertEquals(1.0, budgetConfig.defaultCfg(), 0.001);
+        assertEquals("flux_sd3_fp8", budgetConfig.recommendedProfileId(), "8 GiB should use the FP8 launch profile");
 
         // 2. When monitor reports Mid-tier 12GB
         Mockito.when(mockMonitor.getVramBytes()).thenReturn(12L * GIB);

@@ -9,7 +9,7 @@ import java.awt.*;
  */
 public class GlassPanel extends JPanel {
 
-    private int cornerRadius = 15;
+    private int cornerRadius = 18;
 
     /**
      * Constructs a new GlassPanel and registers it for theme updates.

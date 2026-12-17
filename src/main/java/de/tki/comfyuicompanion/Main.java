@@ -84,6 +84,8 @@ public class Main extends JFrame {
     private IDefaultCacheBootstrapper defaultCacheBootstrapper;
     private ComfyInstallationScanner comfyInstallationScanner;
     private MissingCustomNodesInstallCoordinator missingNodesInstaller;
+    private LocalGemmaService localGemmaService;
+    private de.tki.comfyuicompanion.ui.companion.AnimeCompanionController animeCompanion;
 
     private MainWindowBuilder.MainWindowComponents uiComponents;
     private MainWindowLifecycleHandler lifecycleHandler;
@@ -231,7 +233,6 @@ public class Main extends JFrame {
             requestFocus();
         }));
 
-        if (configService != null && configService.isUnlocked()) restBridge.setApiToken(configService.getApiToken());
         restBridge.startServer();
 
         lifecycleHandler = new MainWindowLifecycleHandler(this, configService, downloadManager, lifecycleService, 
@@ -240,6 +241,11 @@ public class Main extends JFrame {
 
         boolean unlocked = appLifecycleManager.unlockDefaultVault();
         if (!unlocked) System.exit(0);
+
+        // Arm bridge auth only after the vault is unlocked so the generated/stored api_token is available.
+        if (configService != null) {
+            restBridge.setApiToken(configService.getApiToken());
+        }
 
         setupTheme(configService != null && configService.isDarkMode());
 
@@ -256,6 +262,9 @@ public class Main extends JFrame {
                 if (uiComponents.settingsPanelCoordinator != null) {
                     uiComponents.settingsPanelCoordinator.loadSettingsIntoUI();
                 }
+                if (animeCompanion != null && configService != null) {
+                    animeCompanion.setEnabled(configService.isAnimeCompanionEnabled());
+                }
                 updateAiModelDisplay();
 
                 if (uiComponents.dashboardPanelCoordinator != null) {
@@ -266,6 +275,10 @@ public class Main extends JFrame {
                     hardwareMonitorService.start(stats -> SwingUtilities.invokeLater(() -> {
                         if (uiComponents.dashboardPanelCoordinator != null) {
                             uiComponents.dashboardPanelCoordinator.updateHardwareUI(stats);
+                        }
+                        if (animeCompanion != null && stats != null) {
+                            animeCompanion.noteHardware(stats.vramTotal, stats.ramTotal, stats.hasNvidia);
+                            animeCompanion.noteRendering(processController != null && processController.isRunning());
                         }
                     }));
                 }
@@ -313,6 +326,94 @@ public class Main extends JFrame {
         if (uiComponents.promptLabExecutionHandler != null) {
             uiComponents.promptLabExecutionHandler.setMissingNodesInstaller(missingNodesInstaller);
         }
+        attachAnimeCompanion();
+    }
+
+    @Autowired(required = false)
+    public void setLocalGemmaService(LocalGemmaService localGemmaService) {
+        this.localGemmaService = localGemmaService;
+    }
+
+    private void attachAnimeCompanion() {
+        if (animeCompanion != null) {
+            return;
+        }
+        animeCompanion = new de.tki.comfyuicompanion.ui.companion.AnimeCompanionController(
+                configService,
+                localGemmaService,
+                new de.tki.comfyuicompanion.service.companion.CompanionEnvironmentProbe(),
+                new de.tki.comfyuicompanion.service.companion.CompanionActionRouter.Targets() {
+                    @Override
+                    public void openSettings() { selectMainTab("Settings"); }
+                    @Override
+                    public void openPaths() { showPathsDialog(); }
+                    @Override
+                    public void scanComfy() { scanAndVerifyComfyUIInstallation(true); }
+                    @Override
+                    public void installBridge() { showInstallationDialog(); }
+                    @Override
+                    public void openApiKeys() { showApiKeysDialog(); }
+                    @Override
+                    public void openVideoSetup() { showVideoArchitectAutoconfigDialog(); }
+                    @Override
+                    public void openDownloads() { selectMainTab("Download Manager"); }
+                    @Override
+                    public void openImageLab() { selectMainTab("Image Lab"); }
+                    @Override
+                    public void openVideoTab() { selectMainTab("Video Architect (Beta)"); }
+                    @Override
+                    public void openWorkflowHub() { selectMainTab("Workflow Hub"); }
+                    @Override
+                    public void openDashboard() { selectMainTab("Dashboard"); }
+                    @Override
+                    public void openGallery() { selectMainTab("Output Gallery"); }
+                    @Override
+                    public void openUpdates() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.AutoUpdaterDialog(Main.this, updaterService).setVisible(true);
+                    }
+                    @Override
+                    public void openSnapshots() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.dialog.SnapshotRollbackDialog(Main.this,
+                                new de.tki.comfyuicompanion.service.impl.CustomNodeSnapshotService(configService)).setVisible(true);
+                    }
+                    @Override
+                    public void openStorage() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.DeduplicationDialog(Main.this, configService, modelValidator, hashRegistry).setVisible(true);
+                    }
+                    @Override
+                    public void openModelUpdates() {
+                        selectMainTab("Dashboard");
+                        new de.tki.comfyuicompanion.ui.ModelUpdateCheckerDialog(Main.this, configService, hashRegistry,
+                                modelValidator, civitaiService, downloadManager).setVisible(true);
+                    }
+                });
+        animeCompanion.setVisibilityListener(enabled -> {
+            if (uiComponents != null && uiComponents.settingsPanelCoordinator != null
+                    && uiComponents.settingsPanelCoordinator.getCompanionCheck() != null
+                    && uiComponents.settingsPanelCoordinator.getCompanionCheck().isSelected() != enabled) {
+                uiComponents.settingsPanelCoordinator.getCompanionCheck().setSelected(enabled);
+            }
+        });
+        if (uiComponents.settingsPanelCoordinator != null) {
+            uiComponents.settingsPanelCoordinator.setOnCompanionToggled(animeCompanion::setEnabled);
+        }
+        animeCompanion.watchComfyLaunches(() -> processController != null && processController.shouldReportUnreachable());
+        animeCompanion.install(this);
+    }
+
+    private void selectMainTab(String title) {
+        if (uiComponents == null || uiComponents.mainTabs == null || title == null) {
+            return;
+        }
+        for (int i = 0; i < uiComponents.mainTabs.getTabCount(); i++) {
+            if (title.equals(uiComponents.mainTabs.getTitleAt(i))) {
+                uiComponents.mainTabs.setSelectedIndex(i);
+                return;
+            }
+        }
     }
 
     /**
@@ -336,6 +437,9 @@ public class Main extends JFrame {
             } catch (Exception e) {
                 logger.error("Theme setup failed: {}", e.getMessage());
             }
+        }
+        if (animeCompanion != null) {
+            animeCompanion.refreshTheme();
         }
     }
 

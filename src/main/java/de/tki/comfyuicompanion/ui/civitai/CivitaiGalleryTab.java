@@ -6,6 +6,7 @@ import de.tki.comfyuicompanion.service.ICivitaiHubService;
 import de.tki.comfyuicompanion.service.ICivitaiOperationalModelService;
 import de.tki.comfyuicompanion.service.IDownloadManager;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.ui.ThemeManager;
 import de.tki.comfyuicompanion.ui.huggingface.HuggingFaceGalleryView;
 import de.tki.comfyuicompanion.domain.WorkflowDescriptor;
 import de.tki.comfyuicompanion.service.vault.WorkflowVaultCoordinator;
@@ -467,7 +468,7 @@ public class CivitaiGalleryTab extends JPanel {
      * @param darkMode true for dark theme, false for light theme
      */
     public void updateTheme(boolean darkMode) {
-        setBackground(darkMode ? new Color(15, 16, 21) : new Color(245, 247, 250));
+        setBackground(ThemeManager.getAppBackgroundColor());
         if (headerToolbar != null) {
             headerToolbar.updateTheme(darkMode);
         }

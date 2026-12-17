@@ -1,8 +1,11 @@
 package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.domain.HardwareProfile;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.VideoPresetConfig;
 import de.tki.comfyuicompanion.service.IHardwareProfileService;
+import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.service.render.FrameBudget;
 
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
@@ -53,6 +56,27 @@ public class VideoArchitectPresetCoordinator {
                                    JSpinner videoCfgSpinner,
                                    JLabel videoPresetLabel,
                                    Consumer<String> loggerFn) {
+        applyHardwarePreset(logMessage, hardwareProfileBadge, videoModelCombo, videoWidthSpinner,
+                videoHeightSpinner, videoStepsSpinner, videoCfgSpinner, videoPresetLabel, loggerFn, null, null);
+    }
+
+    /**
+     * Applies the machine render plan, including scene length and the matching ComfyUI launch profile.
+     *
+     * @param videoDurationSpinner scene-length spinner, or null
+     * @param configService        settings store that receives the launch profile, or null
+     */
+    public void applyHardwarePreset(boolean logMessage,
+                                   JLabel hardwareProfileBadge,
+                                   JComboBox<String> videoModelCombo,
+                                   JSpinner videoWidthSpinner,
+                                   JSpinner videoHeightSpinner,
+                                   JSpinner videoStepsSpinner,
+                                   JSpinner videoCfgSpinner,
+                                   JLabel videoPresetLabel,
+                                   Consumer<String> loggerFn,
+                                   JSpinner videoDurationSpinner,
+                                   ConfigService configService) {
         if (hardwareProfileService == null) return;
         VideoPresetConfig config = hardwareProfileService.getRecommendedVideoConfig();
         HardwareProfile profile = hardwareProfileService.getHardwareProfile();
@@ -95,6 +119,13 @@ public class VideoArchitectPresetCoordinator {
             if (videoCfgSpinner != null) {
                 videoCfgSpinner.setValue(config.defaultCfg());
             }
+            MachineRenderPlan renderPlan = hardwareProfileService.getMachineRenderPlan();
+            if (videoDurationSpinner != null && renderPlan != null && renderPlan.maxSceneSeconds() > 0) {
+                videoDurationSpinner.setValue(renderPlan.maxSceneSeconds());
+            }
+            if (configService != null && config.recommendedProfileId() != null && !config.recommendedProfileId().isBlank()) {
+                configService.setActiveProfile(config.recommendedProfileId());
+            }
             if (videoPresetLabel != null) {
                 videoPresetLabel.setText("Detected Preset: " + config.recommendedModel() + " (" + config.defaultWidth() + "x" + config.defaultHeight() + " | Safe VRAM)");
             }
@@ -123,6 +154,23 @@ public class VideoArchitectPresetCoordinator {
                                  JSpinner videoStepsSpinner,
                                  JSpinner videoCfgSpinner,
                                  Consumer<String> loggerFn) {
+        updateModelPreset(selected, videoPresetLabel, videoWidthSpinner, videoHeightSpinner,
+                videoStepsSpinner, videoCfgSpinner, loggerFn, null);
+    }
+
+    /**
+     * Updates model presets and keeps the result inside the detected machine budget.
+     *
+     * @param videoDurationSpinner scene-length spinner, or null
+     */
+    public void updateModelPreset(String selected,
+                                 JLabel videoPresetLabel,
+                                 JSpinner videoWidthSpinner,
+                                 JSpinner videoHeightSpinner,
+                                 JSpinner videoStepsSpinner,
+                                 JSpinner videoCfgSpinner,
+                                 Consumer<String> loggerFn,
+                                 JSpinner videoDurationSpinner) {
         boolean isLowVram = hardwareProfileService != null
                 && hardwareProfileService.getHardwareProfile() != null
                 && hardwareProfileService.getHardwareProfile().isWeakSystem();
@@ -145,11 +193,26 @@ public class VideoArchitectPresetCoordinator {
             vramIntensive = false;
         }
 
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        if (renderPlan != null && selected != null && selected.equals(renderPlan.videoModel())) {
+            preset = renderPlan.toVideoPreset();
+        } else if (renderPlan != null) {
+            FrameBudget.Fit fit = FrameBudget.fit(preset.defaultWidth(), preset.defaultHeight(),
+                    renderPlan.maxSceneSeconds(), renderPlan.framesPerSecond(), renderPlan);
+            int steps = Math.min(preset.defaultSteps(), Math.max(1, renderPlan.videoSteps()));
+            preset = new VideoPresetConfig(preset.recommendedModel(), fit.width(), fit.height(), steps,
+                    preset.defaultCfg(), preset.motionBucket(), renderPlan.launchProfileId(), preset.statusDescription());
+        }
+
         if (videoPresetLabel != null) videoPresetLabel.setText(preset.statusDescription());
         if (videoWidthSpinner != null) videoWidthSpinner.setValue(preset.defaultWidth());
         if (videoHeightSpinner != null) videoHeightSpinner.setValue(preset.defaultHeight());
         if (videoStepsSpinner != null) videoStepsSpinner.setValue(preset.defaultSteps());
         if (videoCfgSpinner != null) videoCfgSpinner.setValue(preset.defaultCfg());
+        if (videoDurationSpinner != null && renderPlan != null && renderPlan.maxSceneSeconds() > 0) {
+            int current = ((Number) videoDurationSpinner.getValue()).intValue();
+            videoDurationSpinner.setValue(Math.min(current, renderPlan.maxSceneSeconds()));
+        }
 
         if (isLowVram && vramIntensive && loggerFn != null && hardwareProfileService != null) {
             HardwareProfile profile = hardwareProfileService.getHardwareProfile();

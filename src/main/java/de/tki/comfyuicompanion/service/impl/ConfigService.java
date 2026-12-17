@@ -306,6 +306,87 @@ public class ConfigService implements IConfigService {
         savePersistentSettings();
     }
 
+    public synchronized boolean isAnimeCompanionEnabled() {
+        return persistentSettings.optBoolean("anime_companion_enabled", true);
+    }
+
+    public synchronized void setAnimeCompanionEnabled(boolean enabled) {
+        persistentSettings.put("anime_companion_enabled", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionMinimal() {
+        return persistentSettings.optBoolean("anime_companion_minimal", false);
+    }
+
+    public synchronized void setAnimeCompanionMinimal(boolean minimal) {
+        persistentSettings.put("anime_companion_minimal", minimal);
+        savePersistentSettings();
+    }
+
+    public synchronized int getAnimeCompanionScalePercent() {
+        return Math.max(80, Math.min(130, persistentSettings.optInt("anime_companion_scale", 100)));
+    }
+
+    public synchronized void setAnimeCompanionScalePercent(int percent) {
+        persistentSettings.put("anime_companion_scale", Math.max(80, Math.min(130, percent)));
+        savePersistentSettings();
+    }
+
+    public synchronized String getAnimeCompanionSide() {
+        return persistentSettings.optString("anime_companion_side", "EAST");
+    }
+
+    public synchronized void setAnimeCompanionSide(String side) {
+        persistentSettings.put("anime_companion_side", "WEST".equalsIgnoreCase(side) ? "WEST" : "EAST");
+        savePersistentSettings();
+    }
+
+    public synchronized String getAnimeCompanionSnoozeJson() {
+        return persistentSettings.optString("anime_companion_snooze", "{}");
+    }
+
+    public synchronized void setAnimeCompanionSnoozeJson(String json) {
+        persistentSettings.put("anime_companion_snooze", json == null || json.isBlank() ? "{}" : json);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionAnimations() {
+        return persistentSettings.optBoolean("anime_companion_animations", true);
+    }
+
+    public synchronized void setAnimeCompanionAnimations(boolean enabled) {
+        persistentSettings.put("anime_companion_animations", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionReduceMotion() {
+        return persistentSettings.optBoolean("anime_companion_reduce_motion", false);
+    }
+
+    public synchronized void setAnimeCompanionReduceMotion(boolean enabled) {
+        persistentSettings.put("anime_companion_reduce_motion", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized boolean isAnimeCompanionWalkAlongBottom() {
+        return persistentSettings.optBoolean("anime_companion_walk_bottom", true);
+    }
+
+    public synchronized void setAnimeCompanionWalkAlongBottom(boolean enabled) {
+        persistentSettings.put("anime_companion_walk_bottom", enabled);
+        savePersistentSettings();
+    }
+
+    public synchronized String getAnimeCompanionLearningJson() {
+        return persistentSettings.optString("anime_companion_learning", "{}");
+    }
+
+    public synchronized void setAnimeCompanionLearningJson(String json) {
+        persistentSettings.put("anime_companion_learning", json == null || json.isBlank() ? "{}" : json);
+        savePersistentSettings();
+    }
+
     /**
      * Checks if the Civitai Model Hub gallery tab is enabled. Defaults to false.
      *

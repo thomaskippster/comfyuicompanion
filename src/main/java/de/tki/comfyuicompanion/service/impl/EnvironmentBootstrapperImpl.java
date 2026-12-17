@@ -235,6 +235,7 @@ public class EnvironmentBootstrapperImpl {
      */
     public void ensureVideoHelperSuiteInstalled(Path comfyDir, Path pythonExe, Consumer<String> progressCallback) {
         customNodesInstaller.ensureVideoHelperSuiteInstalled(comfyDir, pythonExe, progressCallback);
+        customNodesInstaller.ensureFrameInterpolationInstalled(comfyDir, pythonExe, progressCallback);
     }
 
     /**

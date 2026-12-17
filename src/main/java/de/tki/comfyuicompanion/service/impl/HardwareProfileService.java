@@ -2,8 +2,10 @@ package de.tki.comfyuicompanion.service.impl;
 
 import de.tki.comfyuicompanion.domain.HardwareProfile;
 import de.tki.comfyuicompanion.domain.HardwareTier;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.VideoPresetConfig;
 import de.tki.comfyuicompanion.service.IHardwareProfileService;
+import de.tki.comfyuicompanion.service.render.MachineRenderPlanner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +27,7 @@ public class HardwareProfileService implements IHardwareProfileService {
     private static final long GIB = 1024L * 1024L * 1024L;
 
     private final HardwareMonitorService hardwareMonitorService;
+    private final MachineRenderPlanner renderPlanner = new MachineRenderPlanner();
     private volatile HardwareProfile cachedProfile;
 
     public HardwareProfileService() {
@@ -51,47 +54,12 @@ public class HardwareProfileService implements IHardwareProfileService {
 
     @Override
     public VideoPresetConfig getRecommendedVideoConfig() {
-        HardwareProfile profile = getHardwareProfile();
-        HardwareTier tier = profile.tier();
+        return getMachineRenderPlan().toVideoPreset();
+    }
 
-        return switch (tier) {
-            case CPU_ONLY -> new VideoPresetConfig(
-                    "Text to Video (LTX-Video 0.9.5)",
-                    tier.getRecommendedWidth(),
-                    tier.getRecommendedHeight(),
-                    tier.getRecommendedSteps(),
-                    3.0, 127,
-                    tier.getRecommendedProfileId(),
-                    "CPU / No dedicated GPU VRAM detected. Minimal resolution & lightweight LTX-Video preconfigured."
-            );
-            case BUDGET -> new VideoPresetConfig(
-                    "Text to Video (LTX-Video 0.9.5)",
-                    tier.getRecommendedWidth(),
-                    tier.getRecommendedHeight(),
-                    tier.getRecommendedSteps(),
-                    3.0, 127,
-                    tier.getRecommendedProfileId(),
-                    "Budget GPU (" + profile.formattedVram() + " VRAM). Low-VRAM preset (640x360, LTX-Video) active."
-            );
-            case MID_TIER -> new VideoPresetConfig(
-                    "Text to Video (Wan 2.2)",
-                    tier.getRecommendedWidth(),
-                    tier.getRecommendedHeight(),
-                    tier.getRecommendedSteps(),
-                    3.0, 127,
-                    tier.getRecommendedProfileId(),
-                    "Mid-Tier GPU (" + profile.formattedVram() + " VRAM). Standard 480p widescreen for Wan 2.2 / Hunyuan active."
-            );
-            case HIGH_END -> new VideoPresetConfig(
-                    "Text to Video (Wan 2.2)",
-                    tier.getRecommendedWidth(),
-                    tier.getRecommendedHeight(),
-                    tier.getRecommendedSteps(),
-                    3.0, 127,
-                    tier.getRecommendedProfileId(),
-                    "High-End GPU (" + profile.formattedVram() + " VRAM). 720p HD preset active."
-            );
-        };
+    @Override
+    public MachineRenderPlan getMachineRenderPlan() {
+        return renderPlanner.resolve(getHardwareProfile());
     }
 
     /**

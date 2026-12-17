@@ -3,7 +3,9 @@ package de.tki.comfyuicompanion.service.workflow;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.ModelInfo;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.impl.ComfyGraphNodeFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -20,11 +22,22 @@ public class GenericWorkflowBuilder {
 
     private final ObjectMapper objectMapper;
     private final ComfyGraphNodeFactory nodeFactory;
+    private IHardwareProfileService hardwareProfileService;
 
     @Autowired
     public GenericWorkflowBuilder(ObjectMapper objectMapper, ComfyGraphNodeFactory nodeFactory) {
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
         this.nodeFactory = nodeFactory != null ? nodeFactory : new ComfyGraphNodeFactory(this.objectMapper);
+    }
+
+    /**
+     * Supplies the detected machine plan so generated canvases stay inside the image budget.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    @Autowired(required = false)
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     public GenericWorkflowBuilder(ObjectMapper objectMapper) {
@@ -53,6 +66,8 @@ public class GenericWorkflowBuilder {
      * @return root {@link ObjectNode} representing the complete LiteGraph diagram
      */
     public ObjectNode buildWorkflow(ArchitectureProfile profile, ModelInfo modelInfo, String loraName, String userPrompt) {
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        profile = profile.fittedTo(renderPlan);
         String prompt = (userPrompt != null)
                 ? userPrompt.trim()
                 : "masterpiece, high quality, 8k";

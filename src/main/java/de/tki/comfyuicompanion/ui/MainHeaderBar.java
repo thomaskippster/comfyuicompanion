@@ -8,6 +8,7 @@ import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.impl.ProfileManager;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
+import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
 
 import javax.swing.*;
 import java.awt.*;
@@ -73,9 +74,9 @@ public class MainHeaderBar extends JPanel {
             this.connectionMonitorService.start();
         }
 
-        setOpaque(false);
-        setPreferredSize(new Dimension(0, 60));
-        setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+        setOpaque(true);
+        setPreferredSize(new Dimension(0, 68));
+        setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
 
         buildHeader(parentFrame);
         startTimer();
@@ -84,17 +85,16 @@ public class MainHeaderBar extends JPanel {
     @Override
     public void updateUI() {
         super.updateUI();
-        if (configService != null) {
-            boolean dark = configService.isDarkMode();
-            if (activeProfileLabel != null) {
-                activeProfileLabel.setForeground(dark ? new Color(224, 248, 245) : Color.DARK_GRAY);
-            }
-            if (globalStatusIndicator != null && globalStatusIndicator.getText() != null && globalStatusIndicator.getText().startsWith("Status: Offline")) {
-                globalStatusIndicator.setForeground(dark ? new Color(112, 138, 144) : Color.GRAY);
-            }
-            if (headerBlueprintLabel != null) {
-                headerBlueprintLabel.setForeground(dark ? new Color(30, 190, 170) : new Color(0, 102, 204));
-            }
+        setBackground(ThemeManager.getAppBackgroundColor());
+        setOpaque(true);
+        if (activeProfileLabel != null) {
+            activeProfileLabel.setForeground(ThemeManager.getTextColor());
+        }
+        if (globalStatusIndicator != null && globalStatusIndicator.getText() != null && globalStatusIndicator.getText().startsWith("Status: Offline")) {
+            globalStatusIndicator.setForeground(ThemeManager.getTextSecondaryColor());
+        }
+        if (headerBlueprintLabel != null) {
+            headerBlueprintLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
         }
         repaint();
     }
@@ -107,12 +107,10 @@ public class MainHeaderBar extends JPanel {
         int w = getWidth();
         int h = getHeight();
 
-        boolean dark = configService != null && configService.isDarkMode();
-        Color bgColor = dark ? new Color(10, 11, 14, 230) : new Color(255, 255, 255, 120);
-        g2.setColor(bgColor);
+        g2.setColor(ThemeManager.getAppBackgroundColor());
         g2.fillRect(0, 0, w, h);
 
-        g2.setColor(dark ? new Color(38, 255, 223, 150) : new Color(0, 120, 150, 30));
+        g2.setColor(ThemeManager.getBorderColor());
         g2.fillRect(0, h - 1, w, 1);
         g2.dispose();
     }
@@ -125,25 +123,21 @@ public class MainHeaderBar extends JPanel {
             @Override
             public void updateUI() {
                 super.updateUI();
-                if (configService != null) {
-                    setForeground(configService.isDarkMode() ? new Color(30, 190, 170) : new Color(0, 102, 204));
-                }
+                setForeground(CreativeStudioPalette.ACCENT_PURPLE);
             }
         };
         titleLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
-        titleLabel.setForeground(configService != null && configService.isDarkMode() ? new Color(30, 190, 170) : new Color(0, 102, 204));
+        titleLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
 
         JLabel tagline = new JLabel("|  Unified AI Model Manager & Image Lab") {
             @Override
             public void updateUI() {
                 super.updateUI();
-                if (configService != null) {
-                    setForeground(configService.isDarkMode() ? new Color(112, 138, 144) : Color.GRAY);
-                }
+                setForeground(ThemeManager.getTextSecondaryColor());
             }
         };
-        tagline.setFont(new Font("SansSerif", Font.ITALIC, 11));
-        tagline.setForeground(configService != null && configService.isDarkMode() ? new Color(112, 138, 144) : Color.GRAY);
+        tagline.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        tagline.setForeground(ThemeManager.getTextSecondaryColor());
 
         leftHeader.add(logoLabel);
         leftHeader.add(titleLabel);
@@ -159,7 +153,7 @@ public class MainHeaderBar extends JPanel {
 
         headerBlueprintLabel = new JLabel("Blueprints: 0%", SvgIconFactory.get(AppIcon.REFRESH, 14), SwingConstants.LEFT);
         headerBlueprintLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
-        headerBlueprintLabel.setForeground(configService != null && configService.isDarkMode() ? new Color(30, 190, 170) : new Color(0, 102, 204));
+        headerBlueprintLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
 
         headerBlueprintBar = new JProgressBar(0, 100);
         headerBlueprintBar.setPreferredSize(new Dimension(65, 6));
@@ -189,15 +183,14 @@ public class MainHeaderBar extends JPanel {
 
         activeProfileLabel = new JLabel("Profile: Loading...", SvgIconFactory.get(AppIcon.USER, 14), SwingConstants.LEFT);
         activeProfileLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        activeProfileLabel.setForeground(configService != null && configService.isDarkMode() ? new Color(224, 248, 245) : Color.GRAY);
+        activeProfileLabel.setForeground(ThemeManager.getTextColor());
 
         globalStatusIndicator = new JLabel("Status: Offline", SvgIconFactory.createStatusDot(new Color(220, 50, 50), 10), SwingConstants.LEFT);
         globalStatusIndicator.setFont(new Font("SansSerif", Font.BOLD, 12));
-        globalStatusIndicator.setForeground(configService != null && configService.isDarkMode() ? new Color(112, 138, 144) : Color.GRAY);
+        globalStatusIndicator.setForeground(ThemeManager.getTextSecondaryColor());
 
-        quickActionBtn = new JButton("Start", SvgIconFactory.get(AppIcon.PLAY, 12));
-        quickActionBtn.putClientProperty("JButton.buttonType", "roundRect");
-        quickActionBtn.setFont(new Font("SansSerif", Font.BOLD, 11));
+        quickActionBtn = new GradientButton("Start", SvgIconFactory.get(AppIcon.PLAY, 12));
+        quickActionBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
         quickActionBtn.setFocusable(false);
 
         quickActionBtn.addActionListener(e -> {
@@ -255,8 +248,8 @@ public class MainHeaderBar extends JPanel {
                 String summary = connectionMonitorService != null ? connectionMonitorService.getSystemSummary() : "";
                 String label = (summary != null && !summary.isEmpty()) ? "Status: Online (" + summary + ")" : "Status: Online";
                 globalStatusIndicator.setText(label);
-                globalStatusIndicator.setIcon(SvgIconFactory.createStatusDot(new Color(30, 190, 170), 10));
-                globalStatusIndicator.setForeground(new Color(30, 190, 170));
+                globalStatusIndicator.setIcon(SvgIconFactory.createStatusDot(CreativeStudioPalette.teal(ThemeManager.isDarkMode()), 10));
+                globalStatusIndicator.setForeground(CreativeStudioPalette.teal(ThemeManager.isDarkMode()));
                 quickActionBtn.setText(running ? "Stop" : "Restart");
                 quickActionBtn.setIcon(running ? SvgIconFactory.get(AppIcon.CLOSE, 12) : SvgIconFactory.get(AppIcon.REFRESH, 12));
             } else if (connState == de.tki.comfyuicompanion.service.IComfyConnectionMonitorService.ConnectionState.CONNECTING) {
@@ -268,7 +261,7 @@ public class MainHeaderBar extends JPanel {
             } else {
                 globalStatusIndicator.setText("Status: Offline");
                 globalStatusIndicator.setIcon(SvgIconFactory.createStatusDot(new Color(220, 50, 50), 10));
-                globalStatusIndicator.setForeground(configService != null && configService.isDarkMode() ? new Color(112, 138, 144) : Color.GRAY);
+                globalStatusIndicator.setForeground(ThemeManager.getTextSecondaryColor());
                 quickActionBtn.setText("Start");
                 quickActionBtn.setIcon(SvgIconFactory.get(AppIcon.PLAY, 12));
             }

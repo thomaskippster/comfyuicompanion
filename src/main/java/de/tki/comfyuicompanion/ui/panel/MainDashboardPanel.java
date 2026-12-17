@@ -15,7 +15,10 @@ import de.tki.comfyuicompanion.service.impl.CustomNodeSnapshotService;
 import de.tki.comfyuicompanion.ui.AutoUpdaterDialog;
 import de.tki.comfyuicompanion.ui.DeduplicationDialog;
 import de.tki.comfyuicompanion.ui.GlassPanel;
+import de.tki.comfyuicompanion.ui.GradientButton;
 import de.tki.comfyuicompanion.ui.ModelUpdateCheckerDialog;
+import de.tki.comfyuicompanion.ui.ThemeManager;
+import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
 import de.tki.comfyuicompanion.ui.dialog.SnapshotRollbackDialog;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
@@ -76,9 +79,9 @@ public class MainDashboardPanel {
      * @return the assembled dashboard panel
      */
     public JPanel createDashboardPanel(JTabbedPane tabs) {
-        GlassPanel panel = new GlassPanel();
-        panel.setLayout(new BorderLayout(20, 20));
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        JPanel panel = new JPanel(new BorderLayout(18, 18));
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         panel.add(profilePanel = new LaunchProfilePanel(parentFrame, configService, profileManager,
                 this::updateSelectedProfileInfo), BorderLayout.WEST);
         panel.add(createCenterPanel(), BorderLayout.CENTER);
@@ -109,14 +112,28 @@ public class MainDashboardPanel {
         title.putClientProperty("FlatLaf.styleClass", "h1");
         center.add(title, g);
 
-        statusDisplay = new JLabel("Status: Offline");
+        statusDisplay = new JLabel("Status: Offline") {
+            @Override
+            public void updateUI() {
+                super.updateUI();
+                if (getText() != null && getText().startsWith("Status: Offline")) {
+                    setForeground(ThemeManager.getTextSecondaryColor());
+                }
+            }
+        };
         statusDisplay.setFont(new Font("SansSerif", Font.BOLD, 18));
-        statusDisplay.setForeground(Color.GRAY);
+        statusDisplay.setForeground(ThemeManager.getTextSecondaryColor());
         g.gridy = 1; center.add(statusDisplay, g);
 
-        descLabel = new JLabel("Select a profile to view details.");
-        descLabel.setFont(new Font("SansSerif", Font.ITALIC, 14));
-        descLabel.setForeground(Color.LIGHT_GRAY);
+        descLabel = new JLabel("Select a profile to view details.") {
+            @Override
+            public void updateUI() {
+                super.updateUI();
+                setForeground(ThemeManager.getTextSecondaryColor());
+            }
+        };
+        descLabel.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        descLabel.setForeground(ThemeManager.getTextSecondaryColor());
         g.gridy = 2; center.add(descLabel, g);
 
         g.gridy = 3; g.insets = new Insets(20, 0, 20, 0); center.add(createActionButtons(), g);
@@ -151,8 +168,12 @@ public class MainDashboardPanel {
     }
 
     private JButton createBtn(String text, AppIcon icon, String style, boolean enabled, java.awt.event.ActionListener l) {
-        JButton b = new JButton(text, SvgIconFactory.get(icon));
-        b.putClientProperty("JButton.buttonType", style);
+        JButton b = "accent".equals(style)
+                ? new GradientButton(text, SvgIconFactory.get(icon))
+                : new JButton(text, SvgIconFactory.get(icon));
+        if (!"accent".equals(style)) {
+            b.putClientProperty("JButton.buttonType", style);
+        }
         b.setFont(new Font("SansSerif", Font.BOLD, 14));
         b.setEnabled(enabled);
         b.addActionListener(l);
@@ -174,7 +195,7 @@ public class MainDashboardPanel {
     private JPanel createEastPanel() {
         GlassPanel east = new GlassPanel();
         east.setLayout(new GridBagLayout());
-        east.setPreferredSize(new Dimension(340, 0));
+        east.setPreferredSize(new Dimension(360, 0));
         east.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
         GridBagConstraints eastGbc = new GridBagConstraints();
@@ -237,7 +258,9 @@ public class MainDashboardPanel {
         boolean s = r && lifecycleService.isProcessAlive() && !lifecycleService.isGuiLineShown();
         if (statusDisplay != null) {
             statusDisplay.setText(r ? (s ? "Status: Starting" : "Status: Running") : "Status: Offline");
-            statusDisplay.setForeground(r ? (s ? new Color(255, 204, 0) : new Color(30, 190, 170)) : Color.GRAY);
+            statusDisplay.setForeground(r
+                    ? (s ? new Color(255, 204, 0) : CreativeStudioPalette.teal(ThemeManager.isDarkMode()))
+                    : ThemeManager.getTextSecondaryColor());
         }
         if (launchBtn != null) launchBtn.setEnabled(!r); if (restartBtn != null) restartBtn.setEnabled(r);
         if (stopBtn != null) stopBtn.setEnabled(r); if (browserBtn != null) browserBtn.setEnabled(r);

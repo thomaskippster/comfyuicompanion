@@ -16,6 +16,8 @@ import de.tki.comfyuicompanion.service.IWorkflowDownloader;
 
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 
+import de.tki.comfyuicompanion.ui.ThemeManager;
+
 import de.tki.comfyuicompanion.service.vault.WorkflowVaultCoordinator;
 
 import de.tki.comfyuicompanion.ui.BlueprintGalleryTab.BlueprintEntry;
@@ -875,7 +877,7 @@ public class WorkflowVaultPanel extends JPanel {
 
 
     public void updateTheme(boolean darkMode) {
-        Color surfaceBg = darkMode ? new Color(15, 16, 21) : new Color(245, 247, 250);
+        Color surfaceBg = ThemeManager.getAppBackgroundColor();
         setBackground(surfaceBg);
         if (northWrapper != null) {
             northWrapper.setBackground(surfaceBg);
@@ -903,7 +905,7 @@ public class WorkflowVaultPanel extends JPanel {
             }
         }
         if (sectionHeaderLabels != null) {
-            Color hdrColor = darkMode ? new Color(0, 210, 190) : new Color(13, 148, 136);
+            Color hdrColor = de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette.teal(ThemeManager.isDarkMode());
             for (JLabel lbl : sectionHeaderLabels) {
                 if (lbl != null) {
                     lbl.setForeground(hdrColor);
@@ -916,8 +918,7 @@ public class WorkflowVaultPanel extends JPanel {
     @Override
     public void updateUI() {
         super.updateUI();
-        boolean dark = configService != null ? configService.isDarkMode() : de.tki.comfyuicompanion.ui.ThemeManager.isDarkMode();
-        updateTheme(dark);
+        updateTheme(ThemeManager.isDarkMode());
     }
 
 

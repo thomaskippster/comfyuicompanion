@@ -7,8 +7,10 @@ import de.tki.comfyuicompanion.domain.LaunchProfile;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.impl.ProfileManager;
 import de.tki.comfyuicompanion.ui.GlassPanel;
+import de.tki.comfyuicompanion.ui.ThemeManager;
 import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
+import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
 
 import javax.swing.*;
 import java.awt.*;
@@ -71,25 +73,19 @@ public class LaunchProfilePanel extends GlassPanel {
 
     private void initUI() {
         setLayout(new BorderLayout(10, 10));
-        setPreferredSize(new Dimension(320, 0));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setPreferredSize(new Dimension(360, 0));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
         JLabel profilesHeader = new JLabel("Launch Profiles");
         profilesHeader.putClientProperty("FlatLaf.styleClass", "h3");
         add(profilesHeader, BorderLayout.NORTH);
 
-        profileList.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                LaunchProfile p = (LaunchProfile) value;
-                Component c = super.getListCellRendererComponent(list, " " + (p != null ? p.name() : ""), index, isSelected, cellHasFocus);
-                if (c instanceof JLabel label) {
-                    label.setPreferredSize(new Dimension(0, 35));
-                    label.setFont(new Font("SansSerif", isSelected ? Font.BOLD : Font.PLAIN, 14));
-                }
-                return c;
-            }
-        });
+        profileList.setCellRenderer(new ProfileCellRenderer());
+        profileList.setFixedCellHeight(44);
+        profileList.setOpaque(true);
+        profileList.setBackground(ThemeManager.getCardBackgroundColor());
+        profileList.setSelectionBackground(CreativeStudioPalette.ACCENT_PURPLE);
+        profileList.setSelectionForeground(Color.WHITE);
 
         profileList.addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) return;
@@ -110,19 +106,33 @@ public class LaunchProfilePanel extends GlassPanel {
         profileScroll.setViewportBorder(BorderFactory.createEmptyBorder());
         add(profileScroll, BorderLayout.CENTER);
 
-        JPanel profileButtons = new JPanel(new GridLayout(1, 2, 8, 0));
+        JPanel profileButtons = new JPanel(new GridLayout(2, 2, 6, 6));
         profileButtons.setOpaque(false);
+        profileButtons.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
 
-        JButton addBtn = new JButton("Add", SvgIconFactory.get(AppIcon.ADD));
-        JButton removeBtn = new JButton("Remove", SvgIconFactory.get(AppIcon.REMOVE));
-
-        addBtn.addActionListener(e -> onAddProfile());
-        removeBtn.addActionListener(e -> onDeleteProfile());
-
-        profileButtons.add(addBtn);
-        profileButtons.add(removeBtn);
+        profileButtons.add(profileActionButton("Add", AppIcon.ADD, e -> onAddProfile()));
+        profileButtons.add(profileActionButton("Edit", AppIcon.EDIT, e -> onEditProfile()));
+        profileButtons.add(profileActionButton("Duplicate", AppIcon.FILE_TEXT, e -> onDuplicateProfile()));
+        profileButtons.add(profileActionButton("Remove", AppIcon.REMOVE, e -> onDeleteProfile()));
 
         add(profileButtons, BorderLayout.SOUTH);
+    }
+
+    private JButton profileActionButton(String text, AppIcon icon, java.awt.event.ActionListener listener) {
+        JButton button = new JButton(text, SvgIconFactory.get(icon, 14));
+        button.setFont(new Font("SansSerif", Font.BOLD, 12));
+        button.setMargin(new Insets(6, 4, 6, 4));
+        button.addActionListener(listener);
+        return button;
+    }
+
+    @Override
+    public void updateUI() {
+        super.updateUI();
+        if (profileList != null) {
+            profileList.setBackground(ThemeManager.getCardBackgroundColor());
+            profileList.setForeground(ThemeManager.getTextColor());
+        }
     }
 
     private void onAddProfile() {
@@ -328,5 +338,48 @@ public class LaunchProfilePanel extends GlassPanel {
      */
     public void setOnProfileSelected(Consumer<LaunchProfile> onProfileSelected) {
         this.onProfileSelected = onProfileSelected;
+    }
+
+    /**
+     * Paints the selected launch profile as a purple-to-teal pill.
+     */
+    private static final class ProfileCellRenderer extends JPanel implements ListCellRenderer<LaunchProfile> {
+        private final JLabel label = new JLabel();
+        private boolean selected;
+
+        private ProfileCellRenderer() {
+            setLayout(new BorderLayout());
+            setOpaque(true);
+            label.setFont(new Font("SansSerif", Font.PLAIN, 14));
+            label.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+            add(label, BorderLayout.CENTER);
+        }
+
+        @Override
+        public Component getListCellRendererComponent(JList<? extends LaunchProfile> list, LaunchProfile value,
+                                                      int index, boolean isSelected, boolean cellHasFocus) {
+            selected = isSelected;
+            label.setText(value != null ? value.name() : "");
+            label.setFont(label.getFont().deriveFont(isSelected ? Font.BOLD : Font.PLAIN));
+            label.setForeground(isSelected ? Color.WHITE : ThemeManager.getTextColor());
+            setBackground(ThemeManager.getCardBackgroundColor());
+            return this;
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            if (!selected) {
+                super.paintComponent(g);
+                return;
+            }
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(getBackground());
+            g2.fillRect(0, 0, getWidth(), getHeight());
+            g2.setPaint(new GradientPaint(0, 0, CreativeStudioPalette.ACCENT_PURPLE,
+                    getWidth(), 0, CreativeStudioPalette.teal(ThemeManager.isDarkMode())));
+            g2.fillRoundRect(4, 4, Math.max(0, getWidth() - 8), Math.max(0, getHeight() - 8), 16, 16);
+            g2.dispose();
+        }
     }
 }

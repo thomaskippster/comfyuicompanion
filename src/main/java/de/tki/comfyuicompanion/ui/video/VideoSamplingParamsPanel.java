@@ -3,6 +3,9 @@ package de.tki.comfyuicompanion.ui.video;
 import de.tki.comfyuicompanion.domain.video.VideoResolutionPreset;
 import de.tki.comfyuicompanion.domain.video.VideoResolutionRegistry;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoHardwareTier;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoQualitySettings;
+import de.tki.comfyuicompanion.service.pipeline.quality.VideoQualitySettingsHolder;
 
 import javax.swing.*;
 import java.awt.*;
@@ -227,6 +230,97 @@ public class VideoSamplingParamsPanel extends JPanel {
         lipSyncRow.add(lblLipEngine, BorderLayout.WEST);
         lipSyncRow.add(cmbLipSyncEngine, BorderLayout.CENTER);
         add(lipSyncRow);
+        add(Box.createVerticalStrut(12));
+        addQualityStageControls();
+    }
+
+    private JCheckBox qualityBaseCheck;
+    private JCheckBox upscaleCheck;
+    private JCheckBox interpolateCheck;
+    private JCheckBox refineCheck;
+    private JCheckBox faceRestoreCheck;
+    private JComboBox<String> hardwareCombo;
+    private JComboBox<String> upscaleModelCombo;
+
+    private void addQualityStageControls() {
+        JLabel header = new JLabel("Quality stages (local 16 GB)");
+        header.putClientProperty("FlatLaf.styleClass", "h4");
+        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(header);
+        add(Box.createVerticalStrut(4));
+
+        JLabel hint = new JLabel("<html>Base clip at 832×480 with FastWan 5B, then RealESRGAN x2, RIFE, and a low-denoise refine. Stages run one at a time so the GPU unloads between them.</html>");
+        hint.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(hint);
+        add(Box.createVerticalStrut(6));
+
+        hardwareCombo = new JComboBox<>(new String[]{"16 GB GPU", "Under 12 GB", "CPU only"});
+        upscaleModelCombo = new JComboBox<>(new String[]{VideoQualitySettings.REALESRGAN_X2, VideoQualitySettings.ULTRASHARP_4X});
+        add(labeledCombo("Hardware", hardwareCombo));
+        add(Box.createVerticalStrut(4));
+        qualityBaseCheck = stageCheck("FastWan 5B base (recommended)", true);
+        upscaleCheck = stageCheck("Spatial upscale", true);
+        add(labeledCombo("Upscaler", upscaleModelCombo));
+        add(Box.createVerticalStrut(4));
+        interpolateCheck = stageCheck("RIFE frame interpolation", true);
+        refineCheck = stageCheck("Refine pass (detail, denoise, temporal consistency)", true);
+        faceRestoreCheck = stageCheck("Face restore (CodeFormer, off for wide shots)", false);
+
+        Runnable publish = this::publishQualitySettings;
+        hardwareCombo.addActionListener(e -> publish.run());
+        upscaleModelCombo.addActionListener(e -> publish.run());
+        publish.run();
+    }
+
+    private JCheckBox stageCheck(String label, boolean selected) {
+        JCheckBox box = new JCheckBox(label, selected);
+        box.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        box.setAlignmentX(Component.LEFT_ALIGNMENT);
+        box.addActionListener(e -> publishQualitySettings());
+        add(box);
+        return box;
+    }
+
+    private JPanel labeledCombo(String label, JComboBox<String> combo) {
+        JPanel row = new JPanel(new BorderLayout(6, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        JLabel lbl = new JLabel(label);
+        lbl.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        combo.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        row.add(lbl, BorderLayout.WEST);
+        row.add(combo, BorderLayout.CENTER);
+        return row;
+    }
+
+    private void publishQualitySettings() {
+        VideoHardwareTier tier = switch (hardwareCombo.getSelectedIndex()) {
+            case 1 -> VideoHardwareTier.LOW_VRAM;
+            case 2 -> VideoHardwareTier.CPU_ONLY;
+            default -> VideoHardwareTier.STANDARD_16GB;
+        };
+        VideoQualitySettings base = switch (tier) {
+            case LOW_VRAM -> VideoQualitySettings.lowVram();
+            case CPU_ONLY -> VideoQualitySettings.cpuOnly();
+            case STANDARD_16GB -> VideoQualitySettings.standard16Gb();
+        };
+        boolean upscale = upscaleCheck.isSelected() && tier != VideoHardwareTier.CPU_ONLY;
+        boolean interpolate = interpolateCheck.isSelected() && tier != VideoHardwareTier.CPU_ONLY;
+        boolean refine = refineCheck.isSelected() && tier == VideoHardwareTier.STANDARD_16GB;
+        VideoQualitySettings settings = new VideoQualitySettings(
+                tier,
+                qualityBaseCheck.isSelected(),
+                upscale,
+                interpolate,
+                refine,
+                faceRestoreCheck.isSelected(),
+                (String) upscaleModelCombo.getSelectedItem(),
+                2,
+                base.refineDenoise(),
+                base.masterSeed());
+        VideoQualitySettingsHolder.set(settings);
     }
 
 

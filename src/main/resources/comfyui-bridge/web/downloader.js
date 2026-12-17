@@ -95,6 +95,14 @@ const initializeExtension = async () => {
      * app.graphToPrompt(), and POSTs the result to the Java callback endpoint.
      * The previous canvas is restored afterwards so the user doesn't lose their work.
      */
+    const bridgeAuthHeaders = () => {
+        const headers = { "Content-Type": "application/json" };
+        if (apiToken) {
+            headers["Authorization"] = `Bearer ${apiToken}`;
+        }
+        return headers;
+    };
+
     api.addEventListener("cmfc-convert-workflow", async (event) => {
         const data = event.detail || {};
         const callbackUrl = data.callbackUrl || "http://127.0.0.1:12345/api/workflow-ready";
@@ -105,7 +113,7 @@ const initializeExtension = async () => {
                 await fetch(callbackUrl, {
                     method: "POST",
                     mode: "cors",
-                    headers: { "Content-Type": "application/json" },
+                    headers: bridgeAuthHeaders(),
                     body: JSON.stringify({ error: "No workflow payload received" }),
                 });
             } catch (_) {}
@@ -149,7 +157,7 @@ const initializeExtension = async () => {
             const response = await fetch(callbackUrl, {
                 method: "POST",
                 mode: "cors",
-                headers: { "Content-Type": "application/json" },
+                headers: bridgeAuthHeaders(),
                 body: JSON.stringify(payloadToSend),
             });
 
@@ -168,7 +176,7 @@ const initializeExtension = async () => {
                 await fetch(callbackUrl, {
                     method: "POST",
                     mode: "cors",
-                    headers: { "Content-Type": "application/json" },
+                    headers: bridgeAuthHeaders(),
                     body: JSON.stringify({ error: e.message || "Workflow conversion failed in browser" }),
                 });
             } catch (fetchErr) {
@@ -196,15 +204,11 @@ const initializeExtension = async () => {
                 log("Cannot send workflow: ComfyUI app/graph is not ready yet.", "warn");
                 return;
             }
-            const headers = { "Content-Type": "application/json" };
-            if (apiToken) {
-                headers["Authorization"] = `Bearer ${apiToken}`;
-            }
             try {
                 const response = await fetch(BRIDGE_URL, {
                     method: "POST",
                     mode: "cors",
-                    headers,
+                    headers: bridgeAuthHeaders(),
                     body: JSON.stringify(app.graph.serialize()),
                 });
                 if (!response.ok) {

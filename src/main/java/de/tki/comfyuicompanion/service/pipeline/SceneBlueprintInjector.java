@@ -1,7 +1,10 @@
 package de.tki.comfyuicompanion.service.pipeline;
 
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.Scene;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.PromptBlueprintApiService;
+import de.tki.comfyuicompanion.service.render.FrameBudget;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,25 +27,39 @@ public class SceneBlueprintInjector {
 
     private final WorkflowTransformationService workflowTransformationService;
     private final de.tki.comfyuicompanion.service.impl.ComfyPngMetadataReader pngMetadataReader;
+    private final IHardwareProfileService hardwareProfileService;
 
     public SceneBlueprintInjector() {
-        this(null, null);
+        this(null, null, null);
     }
 
     public SceneBlueprintInjector(WorkflowTransformationService workflowTransformationService) {
-        this(workflowTransformationService, null);
+        this(workflowTransformationService, null, null);
     }
 
+    public SceneBlueprintInjector(
+            WorkflowTransformationService workflowTransformationService,
+            de.tki.comfyuicompanion.service.impl.ComfyPngMetadataReader pngMetadataReader) {
+        this(workflowTransformationService, pngMetadataReader, null);
+    }
+
+    /**
+     * @param workflowTransformationService workflow graph transformer
+     * @param pngMetadataReader             PNG metadata reader
+     * @param hardwareProfileService        machine plan used to fit frames and sampling, optional
+     */
     @Autowired
     public SceneBlueprintInjector(
             @Autowired(required = false) WorkflowTransformationService workflowTransformationService,
-            @Autowired(required = false) de.tki.comfyuicompanion.service.impl.ComfyPngMetadataReader pngMetadataReader) {
+            @Autowired(required = false) de.tki.comfyuicompanion.service.impl.ComfyPngMetadataReader pngMetadataReader,
+            @Autowired(required = false) IHardwareProfileService hardwareProfileService) {
         this.workflowTransformationService = workflowTransformationService != null
                 ? workflowTransformationService
                 : new WorkflowTransformationService(null);
         this.pngMetadataReader = pngMetadataReader != null
                 ? pngMetadataReader
                 : new de.tki.comfyuicompanion.service.impl.ComfyPngMetadataReader();
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     /**
@@ -169,6 +186,15 @@ public class SceneBlueprintInjector {
         if (sceneDuration <= 0) {
             sceneDuration = 5.0;
         }
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        FrameBudget.Fit frameFit = null;
+        if (renderPlan != null) {
+            frameFit = FrameBudget.fit(scene.getWidth(), scene.getHeight(), (float) sceneDuration,
+                    renderPlan.framesPerSecond(), renderPlan);
+            sceneDuration = frameFit.durationSeconds();
+        }
+        int samplingSteps = scene.getSteps() > 0 ? scene.getSteps() : (renderPlan != null ? renderPlan.videoSteps() : 20);
+        double samplingCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : (renderPlan != null ? renderPlan.videoCfg() : 3.0);
 
         for (String key : promptObj.keySet()) {
             JSONObject node = promptObj.optJSONObject(key);
@@ -195,19 +221,11 @@ public class SceneBlueprintInjector {
             }
 
             if ("KSampler".equals(classType) || "KSamplerAdvanced".equals(classType)) {
-                int wanSteps = scene.getSteps() > 0 ? scene.getSteps() : 4;
-                if (wanSteps > 8) {
-                    wanSteps = 4;
-                }
                 if (inputs.has("steps")) {
-                    inputs.put("steps", wanSteps);
-                }
-                double wanCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : 2.0;
-                if (wanCfg > 4.0) {
-                    wanCfg = 3.0;
+                    inputs.put("steps", samplingSteps);
                 }
                 if (inputs.has("cfg")) {
-                    inputs.put("cfg", wanCfg);
+                    inputs.put("cfg", samplingCfg);
                 }
                 if (inputs.has("denoise")) {
                     double d = inputs.optDouble("denoise", 1.0);
@@ -216,9 +234,9 @@ public class SceneBlueprintInjector {
                     }
                 }
             } else if ("WanVideoSampler".equals(classType)) {
-                int wanSteps = scene.getSteps() > 0 ? scene.getSteps() : 6;
+                int wanSteps = scene.getSteps() > 0 ? scene.getSteps() : samplingSteps;
                 inputs.put("steps", wanSteps);
-                double wanCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : 1.0;
+                double wanCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : samplingCfg;
                 inputs.put("cfg", wanCfg);
                 logger.info("📥 [SceneBlueprintInjector] Injected FastWan sampler parameters (steps: {}, cfg: {}) into node ID: {}", wanSteps, wanCfg, key);
             } else if ("WanVideoTextEncode".equals(classType)) {
@@ -227,10 +245,17 @@ public class SceneBlueprintInjector {
                     logger.info("📥 [SceneBlueprintInjector] Injected negative prompt into WanVideoTextEncode node ID: {}", key);
                 }
             } else if ("WanVideoEmptyEmbeds".equals(classType)) {
-                if (scene.getWidth() > 0) inputs.put("width", scene.getWidth());
-                if (scene.getHeight() > 0) inputs.put("height", scene.getHeight());
-                int frames = (int) Math.round(sceneDuration * 16.0);
-                if (frames > 0) inputs.put("num_frames", frames);
+                if (frameFit != null) {
+                    inputs.put("width", frameFit.width());
+                    inputs.put("height", frameFit.height());
+                    int frames = (int) Math.round(frameFit.durationSeconds() * frameFit.framesPerSecond());
+                    if (frames > 0) inputs.put("num_frames", frames);
+                } else {
+                    if (scene.getWidth() > 0) inputs.put("width", scene.getWidth());
+                    if (scene.getHeight() > 0) inputs.put("height", scene.getHeight());
+                    int frames = (int) Math.round(sceneDuration * 16.0);
+                    if (frames > 0) inputs.put("num_frames", frames);
+                }
             }
 
             if ("CLIPTextEncode".equals(classType)) {

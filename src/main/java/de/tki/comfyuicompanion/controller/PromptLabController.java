@@ -1,6 +1,7 @@
 package de.tki.comfyuicompanion.controller;
 
 import de.tki.comfyuicompanion.service.IComfyTemplateService;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.IModelArchitectureService;
 import de.tki.comfyuicompanion.service.IWorkflowDownloader;
 import de.tki.comfyuicompanion.service.PromptBlueprintApiService;
@@ -68,13 +69,16 @@ public class PromptLabController implements PromptLabView.PromptLabController {
                                @Autowired(required = false) IModelArchitectureService modelArchitectureService,
                                @Autowired(required = false) IWorkflowDownloader workflowDownloader,
                                @Autowired(required = false) BackgroundExecutor backgroundExecutor,
-                               @Autowired(required = false) de.tki.comfyuicompanion.service.IPromptHistoryService promptHistoryService) {
+                               @Autowired(required = false) de.tki.comfyuicompanion.service.IPromptHistoryService promptHistoryService,
+                               @Autowired(required = false) IHardwareProfileService hardwareProfileService) {
         this.comfyApiClient = comfyApiClient;
         this.modelResolver = new PromptLabModelResolver(modelArchitectureService);
         this.presetManager = new PromptLabPresetManager(modelArchitectureService, comfyTemplateService, this.modelResolver);
         this.sessionManager = new PromptLabSessionManager(configService);
         this.blueprintCoordinator = new PromptLabBlueprintCoordinator(configService, comfyTemplateService,
                 workflowDownloader, backgroundExecutor, this.modelResolver);
+        this.blueprintCoordinator.setHardwareProfileService(hardwareProfileService);
+        this.presetManager.setHardwareProfileService(hardwareProfileService);
         this.jsonSynchronizer = new PromptLabJsonSynchronizer(promptBlueprintApiService);
         this.promptHistoryService = promptHistoryService != null ? promptHistoryService : new de.tki.comfyuicompanion.service.impl.PromptHistoryService(configService);
     }

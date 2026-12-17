@@ -1,8 +1,11 @@
 package de.tki.comfyuicompanion.controller;
 
 import de.tki.comfyuicompanion.domain.ComfyTemplate;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.service.IComfyTemplateService;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
 import de.tki.comfyuicompanion.service.IModelArchitectureService;
+import de.tki.comfyuicompanion.service.render.ImageFrameBudget;
 import de.tki.comfyuicompanion.ui.PromptLabView;
 import org.json.JSONObject;
 import org.slf4j.Logger;
@@ -24,6 +27,7 @@ public class PromptLabPresetManager {
     private final IComfyTemplateService comfyTemplateService;
     private final PromptLabModelResolver modelResolver;
     private final WorkflowGraphParameterExtractor parameterExtractor;
+    private IHardwareProfileService hardwareProfileService;
 
     /**
      * Constructs a new PromptLabPresetManager.
@@ -39,6 +43,15 @@ public class PromptLabPresetManager {
         this.comfyTemplateService = comfyTemplateService;
         this.modelResolver = modelResolver;
         this.parameterExtractor = new WorkflowGraphParameterExtractor();
+    }
+
+    /**
+     * Supplies the detected machine plan so model presets stay inside the image budget.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     /**
@@ -241,6 +254,7 @@ public class PromptLabPresetManager {
             }
         }
         populateUiFromWorkflow(view, currentBlueprintGuiJson);
+        fitPromptControls(view);
     }
 
     /**
@@ -292,6 +306,28 @@ public class PromptLabPresetManager {
                 view.getPromptWidthSpinner().setValue(1344);
                 view.getPromptHeightSpinner().setValue(768);
             }
+        }
+        fitPromptControls(view);
+    }
+
+    private void fitPromptControls(PromptLabView view) {
+        if (view == null || hardwareProfileService == null) {
+            return;
+        }
+        MachineRenderPlan plan = hardwareProfileService.getMachineRenderPlan();
+        if (plan == null || view.getPromptWidthSpinner() == null || view.getPromptHeightSpinner() == null) {
+            return;
+        }
+        int width = ((Number) view.getPromptWidthSpinner().getValue()).intValue();
+        int height = ((Number) view.getPromptHeightSpinner().getValue()).intValue();
+        int steps = view.getPromptStepsSpinner() != null
+                ? ((Number) view.getPromptStepsSpinner().getValue()).intValue()
+                : plan.imageSteps();
+        ImageFrameBudget.Fit fit = ImageFrameBudget.fit(width, height, steps, plan);
+        view.getPromptWidthSpinner().setValue(fit.width());
+        view.getPromptHeightSpinner().setValue(fit.height());
+        if (view.getPromptStepsSpinner() != null) {
+            view.getPromptStepsSpinner().setValue(fit.steps());
         }
     }
 

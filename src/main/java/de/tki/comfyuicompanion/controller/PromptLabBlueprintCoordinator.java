@@ -1,7 +1,10 @@
 package de.tki.comfyuicompanion.controller;
 
 import de.tki.comfyuicompanion.domain.ComfyTemplate;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.service.IComfyTemplateService;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
+import de.tki.comfyuicompanion.service.render.ImageFrameBudget;
 import de.tki.comfyuicompanion.service.IWorkflowDownloader;
 import de.tki.comfyuicompanion.service.impl.ComfyApiClient;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
@@ -33,6 +36,7 @@ public class PromptLabBlueprintCoordinator {
     private final PromptLabModelResolver modelResolver;
     private final PromptLabWorkflowResolver workflowResolver;
     private final PromptLabModelDiscovery modelDiscovery;
+    private IHardwareProfileService hardwareProfileService;
 
     /**
      * Constructs a new PromptLabBlueprintCoordinator with default helper components.
@@ -78,6 +82,15 @@ public class PromptLabBlueprintCoordinator {
         this.modelResolver = modelResolver;
         this.workflowResolver = workflowResolver;
         this.modelDiscovery = modelDiscovery;
+    }
+
+    /**
+     * Supplies the detected machine plan so blueprint defaults stay inside the pixel and step budget.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.hardwareProfileService = hardwareProfileService;
     }
 
     /**
@@ -205,21 +218,28 @@ public class PromptLabBlueprintCoordinator {
 
         if (nameLower.contains("z-image") || nameLower.contains("turbo") || nameLower.contains("schnell")
                 || nameLower.contains("lightning") || nameLower.contains("hyper")) {
-            setDimensionAndSamplingValues(view, 1024, 1024, 8, 1.0, "euler", "simple");
+            applyFittedDefaults(view, 1024, 1024, 8, 1.0, "euler", "simple");
         } else if (nameLower.contains("sd3") || nameLower.contains("sd 3") || nameLower.contains("sd-3")
                 || nameLower.contains("sd3.5") || nameLower.contains("sd 3.5") || catLower.contains("sd3")) {
-            setDimensionAndSamplingValues(view, 1344, 768, 30, 4.5, "euler", "simple");
+            applyFittedDefaults(view, 1344, 768, 30, 4.5, "euler", "simple");
         } else if (nameLower.contains("flux") || catLower.contains("flux")) {
-            setDimensionAndSamplingValues(view, 1024, 1024, 20, 1.0, "euler", "simple");
+            applyFittedDefaults(view, 1024, 1024, 20, 1.0, "euler", "simple");
         } else if (nameLower.contains("sdxl") || catLower.contains("sdxl")) {
-            setDimensionAndSamplingValues(view, 1024, 1024, 25, 7.0, "dpmpp_2m", "karras");
+            applyFittedDefaults(view, 1024, 1024, 25, 7.0, "dpmpp_2m", "karras");
         } else if (nameLower.contains("wan") || nameLower.contains("video") || catLower.contains("video")) {
-            setDimensionAndSamplingValues(view, 832, 480, 20, 6.0, "euler", "simple");
+            applyFittedDefaults(view, 832, 480, 20, 6.0, "euler", "simple");
         } else {
-            setDimensionAndSamplingValues(view, 1024, 1024, 20, 7.0, null, null);
+            applyFittedDefaults(view, 1024, 1024, 20, 7.0, null, null);
         }
 
         updateImageInputVisibility(view, entry);
+    }
+
+    private void applyFittedDefaults(PromptLabView view, int width, int height, int steps, double cfg,
+                                     String sampler, String scheduler) {
+        MachineRenderPlan plan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        ImageFrameBudget.Fit fit = ImageFrameBudget.fit(width, height, steps, plan);
+        setDimensionAndSamplingValues(view, fit.width(), fit.height(), fit.steps(), cfg, sampler, scheduler);
     }
 
     private void setDimensionAndSamplingValues(PromptLabView view, int width, int height, int steps, double cfg) {

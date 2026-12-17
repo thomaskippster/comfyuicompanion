@@ -1,6 +1,7 @@
 package de.tki.comfyuicompanion.service;
 
 import de.tki.comfyuicompanion.domain.HardwareProfile;
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
 import de.tki.comfyuicompanion.domain.VideoPresetConfig;
 
 /**
@@ -22,6 +23,16 @@ public interface IHardwareProfileService {
      * @return the recommended preset configuration
      */
     VideoPresetConfig getRecommendedVideoConfig();
+
+    /**
+     * Returns the shared quality plan for video, still images, upscale, and the ComfyUI launch profile.
+     * The default is null so callers that only know the video preset keep their previous behavior.
+     *
+     * @return machine render plan, or null when the implementation has not computed one
+     */
+    default MachineRenderPlan getMachineRenderPlan() {
+        return null;
+    }
 
     /**
      * Forces a hardware re-detection (e.g. after GPU swap or driver reload).

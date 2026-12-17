@@ -365,7 +365,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
             presetCoordinator.applyHardwarePreset(logMessage, hardwareProfileBadge, videoModelCombo,
                     samplingParamsPanel.getVideoWidthSpinner(), samplingParamsPanel.getVideoHeightSpinner(),
                     samplingParamsPanel.getVideoStepsSpinner(), samplingParamsPanel.getVideoCfgSpinner(),
-                    videoPresetLabel, consoleLogger);
+                    videoPresetLabel, consoleLogger, samplingParamsPanel.getVideoDurationSpinner(), configService);
         }
     }
 
@@ -378,7 +378,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
             presetCoordinator.updateModelPreset(selected, videoPresetLabel,
                     samplingParamsPanel.getVideoWidthSpinner(), samplingParamsPanel.getVideoHeightSpinner(),
                     samplingParamsPanel.getVideoStepsSpinner(), samplingParamsPanel.getVideoCfgSpinner(),
-                    consoleLogger);
+                    consoleLogger, samplingParamsPanel.getVideoDurationSpinner());
         }
     }
 

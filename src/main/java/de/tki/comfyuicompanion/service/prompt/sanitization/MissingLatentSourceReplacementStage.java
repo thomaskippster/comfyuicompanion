@@ -1,5 +1,8 @@
 package de.tki.comfyuicompanion.service.prompt.sanitization;
 
+import de.tki.comfyuicompanion.domain.MachineRenderPlan;
+import de.tki.comfyuicompanion.service.IHardwareProfileService;
+import de.tki.comfyuicompanion.service.render.ImageFrameBudget;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +33,18 @@ public class MissingLatentSourceReplacementStage implements PromptSanitizationSt
     private static final String LATENT = "LATENT";
     private static final String CANONICAL_FACTORY = "EmptyLatentImage";
     private static final Set<String> FACTORY_INPUTS = Set.of("width", "height", "batch_size");
+
+    private IHardwareProfileService hardwareProfileService;
+
+    /**
+     * Supplies the detected machine plan so a replacement latent stays inside the image budget.
+     *
+     * @param hardwareProfileService hardware profile service, or null
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setHardwareProfileService(IHardwareProfileService hardwareProfileService) {
+        this.hardwareProfileService = hardwareProfileService;
+    }
 
     @Override
     public boolean apply(ApiPromptGraph graph) {
@@ -80,6 +95,11 @@ public class MissingLatentSourceReplacementStage implements PromptSanitizationSt
         LatentDimensionResolver.Dimensions dims = LatentDimensionResolver.resolve(literals)
                 .orElseGet(() -> new LatentDimensionResolver.Dimensions(
                         intDefault(graph, factory, "width", 1024), intDefault(graph, factory, "height", 1024)));
+        MachineRenderPlan renderPlan = hardwareProfileService != null ? hardwareProfileService.getMachineRenderPlan() : null;
+        if (renderPlan != null) {
+            ImageFrameBudget.Fit fit = ImageFrameBudget.fit(dims.width(), dims.height(), renderPlan.imageSteps(), renderPlan);
+            dims = new LatentDimensionResolver.Dimensions(fit.width(), fit.height());
+        }
         int batch = literals.get("batch_size") instanceof Number n && n.intValue() > 0
                 ? n.intValue() : intDefault(graph, factory, "batch_size", 1);
 

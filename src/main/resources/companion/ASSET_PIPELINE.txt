@@ -24,8 +24,10 @@ Frames, about 768x1344, full body, flat magenta #FF00FF background:
   src/main/resources/companion/pixel-full-talk.jpg
 
 The app flood-fills the magenta from the edges, drops stray shadow islands, feathers
-the fringe, and crops to the character. Walk plays A, passing, B, passing, with a
-small body bob. Idle swaps blink and a one-line screen flicker. Thinking shows the
+the fringe, and crops to the character. Walk plays A, passing, B, passing, and the
+pose advances with the distance while the body eases to its next spot, including
+when Pixel steps aside for a button under the pointer. The speech bubble stays put
+for clicks. Idle swaps blink and a one-line screen flicker. Thinking shows the
 ellipsis face. Talk swaps the open pixel mouth with the smile. Point uses the
 extended arm and eyes looking left, toward the speech bubble.
 

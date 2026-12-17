@@ -1,12 +1,26 @@
 package de.tki.comfyuicompanion.ui.companion;
 
+import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JList;
+import javax.swing.JScrollBar;
+import javax.swing.JSlider;
+import javax.swing.JSpinner;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTree;
+import javax.swing.RootPaneContainer;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import javax.swing.text.JTextComponent;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.MouseInfo;
 import java.awt.Point;
 import java.awt.PointerInfo;
 import java.awt.Rectangle;
+import java.awt.Window;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 
@@ -30,6 +44,8 @@ public class MiraOverlay extends JComponent {
     private boolean minimal;
     private String lastHintId = "";
     private int lastAppearance = -1;
+    private boolean pointerLeftOfSprite;
+    private boolean yielding;
 
     public MiraOverlay(AnimeCompanionPanel bubble) {
         this.bubble = bubble;
@@ -113,8 +129,8 @@ public class MiraOverlay extends JComponent {
                 lastHintId = id;
             }
         }
-        motion.tick(reduceMotion, talking, freeze);
         noticePointer();
+        motion.tick(reduceMotion, talking, freeze);
         var hint = bubble.currentHint();
         sprite.setMood(hint == null ? de.tki.comfyuicompanion.service.companion.CompanionMood.IDLE : hint.mood());
         boolean textAdvanced = bubble.revealTick(reduceMotion || freeze || !animations);
@@ -166,21 +182,39 @@ public class MiraOverlay extends JComponent {
         int spriteW = Math.min(minimal ? 120 : 168, cap);
         int spriteH = Math.min(height - 24, spriteW * 2);
         int margin = 10;
-        int travel = walkAlongBottom ? Math.max(0, (int) (width * 0.42) - spriteW) : 0;
-        int along = (int) (travel * (1.0 - motion.walkPosition()));
-        int x = onLeft ? margin + (walkAlongBottom ? (int) (motion.walkPosition() * travel) : 0)
-                : width - spriteW - margin - along;
-        x += motion.leanPixels();
+        int x = Math.max(margin, Math.min(width - spriteW - margin, homeX(width, spriteW) + motion.dodgePixels()));
         int lift = (int) (motion.lift() * Math.min(56, spriteH / 6.0));
         int y = height - spriteH - 8 - lift - motion.bobPixels();
         sprite.setBounds(x, y, spriteW, spriteH);
         spriteBounds.setBounds(sprite.getBounds());
         int bubbleW = Math.min(300, Math.max(220, (int) (width * 0.2)));
         int bubbleH = minimal ? 132 : 176;
-        int bubbleX = onLeft ? Math.min(width - bubbleW - 8, x + spriteW / 3) : Math.max(8, x - bubbleW + 36);
+        int bubbleX = bubbleX(width, x, spriteW, bubbleW);
         int bubbleY = Math.max(8, y + spriteH / 5);
         bubble.setBounds(bubbleX, bubbleY, bubbleW, bubbleH);
         bubbleBounds.setBounds(bubble.getBounds());
+    }
+
+    private int homeX(int width, int spriteW) {
+        int margin = 10;
+        int travel = walkAlongBottom ? Math.max(0, (int) (width * 0.42) - spriteW) : 0;
+        int along = (int) (travel * (1.0 - motion.walkPosition()));
+        int x = onLeft ? margin + (walkAlongBottom ? (int) (motion.walkPosition() * travel) : 0)
+                : width - spriteW - margin - along;
+        return x + motion.leanPixels();
+    }
+
+    private int bubbleX(int width, int spriteX, int spriteW, int bubbleW) {
+        if (onLeft && !motion.traveling()) {
+            return Math.min(width - bubbleW - 8, spriteX + spriteW / 3);
+        }
+        if (motion.traveling() && pointerLeftOfSprite) {
+            return Math.min(width - bubbleW - 8, spriteX + spriteW - 36);
+        }
+        if (onLeft) {
+            return Math.min(width - bubbleW - 8, spriteX + spriteW / 3);
+        }
+        return Math.max(8, spriteX - bubbleW + 36);
     }
 
     private void noticePointer() {
@@ -194,18 +228,95 @@ public class MiraOverlay extends JComponent {
             }
             Point pointer = new Point(info.getLocation());
             SwingUtilities.convertPointFromScreen(pointer, this);
-            int centerX = spriteBounds.x + spriteBounds.width / 2;
-            int centerY = spriteBounds.y + spriteBounds.height / 2;
-            int dx = pointer.x - centerX;
-            int dy = pointer.y - centerY;
-            motion.noticeCursor(dx, dx * dx + dy * dy < 260 * 260);
+            steer(pointer);
         } catch (RuntimeException ignored) {
             // Headless test runs have no pointer.
         }
     }
 
+    /**
+     * Slides Pixel off a button the pointer is trying to reach. The speech
+     * bubble keeps its own hit target, so its buttons stay usable.
+     */
+    void steer(Point pointer) {
+        if (pointer == null || spriteBounds.isEmpty()) {
+            motion.aimDodge(0);
+            return;
+        }
+        int centerX = spriteBounds.x + spriteBounds.width / 2;
+        int centerY = spriteBounds.y + spriteBounds.height / 2;
+        int dx = pointer.x - centerX;
+        int dy = pointer.y - centerY;
+        motion.noticeCursor(dx, dx * dx + dy * dy < 260 * 260);
+        if (bubbleBounds.contains(pointer)) {
+            return;
+        }
+        Rectangle reach = new Rectangle(spriteBounds);
+        reach.grow(28, 18);
+        if (reach.contains(pointer) && interactiveAt(pointer.x, pointer.y)) {
+            yielding = true;
+            pointerLeftOfSprite = pointer.x < centerX;
+            int spriteW = spriteBounds.width;
+            int desired = pointerLeftOfSprite ? pointer.x + 16 : pointer.x - spriteW - 16;
+            desired = Math.max(10, Math.min(Math.max(10, getWidth() - spriteW - 10), desired));
+            int home = spriteBounds.x - motion.dodgePixels();
+            motion.aimDodge(desired - home);
+            return;
+        }
+        if (yielding) {
+            int home = homeX(getWidth(), spriteBounds.width);
+            Rectangle rest = new Rectangle(home, spriteBounds.y, spriteBounds.width, spriteBounds.height);
+            rest.grow(36, 24);
+            if (rest.contains(pointer) && interactiveAt(pointer.x, pointer.y)) {
+                return;
+            }
+        }
+        yielding = false;
+        motion.aimDodge(0);
+    }
+
+    private boolean interactiveAt(int x, int y) {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (!(window instanceof RootPaneContainer root)) {
+            return false;
+        }
+        Container content = root.getContentPane();
+        Point point = SwingUtilities.convertPoint(this, x, y, content);
+        if (point.x < 0 || point.y < 0 || point.x >= content.getWidth() || point.y >= content.getHeight()) {
+            return false;
+        }
+        Component deep = SwingUtilities.getDeepestComponentAt(content, point.x, point.y);
+        return isInteractive(deep);
+    }
+
+    private static boolean isInteractive(Component component) {
+        for (Component current = component; current != null; current = current.getParent()) {
+            if (current instanceof AbstractButton
+                    || current instanceof JTextComponent
+                    || current instanceof JComboBox<?>
+                    || current instanceof JSpinner
+                    || current instanceof JSlider
+                    || current instanceof JList<?>
+                    || current instanceof JTable
+                    || current instanceof JTree
+                    || current instanceof JScrollBar) {
+                return true;
+            }
+            if (current instanceof JTabbedPane && current == component) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean contains(int x, int y) {
-        return isVisible() && (spriteBounds.contains(x, y) || bubbleBounds.contains(x, y));
+        if (!isVisible()) {
+            return false;
+        }
+        if (bubbleBounds.contains(x, y)) {
+            return true;
+        }
+        return spriteBounds.contains(x, y) && !interactiveAt(x, y);
     }
 }

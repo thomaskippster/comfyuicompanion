@@ -1,10 +1,16 @@
 package de.tki.comfyuicompanion.ui.companion;
 
+import de.tki.comfyuicompanion.service.companion.CompanionAction;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,5 +90,95 @@ class MiraMotionTest {
         cg.drawImage(idle, 0, 0, null);
         cg.dispose();
         ImageIO.write(close, "png", dir.resolve("pixel-closeup.png").toFile());
+    }
+
+    private static void writeFrame(JFrame frame, Path file) throws Exception {
+        BufferedImage image = new BufferedImage(frame.getWidth(), frame.getHeight(), BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        frame.paint(g);
+        g.dispose();
+        ImageIO.write(image, "png", file.toFile());
+    }
+
+    @Test
+    void dodgeEasesIntoAWalkInsteadOfJumping() {
+        MiraMotion motion = new MiraMotion();
+        motion.aimDodge(140);
+        int previous = 0;
+        for (int i = 0; i < 20; i++) {
+            motion.tick(false, false, false);
+            int now = motion.dodgePixels();
+            assertTrue(now >= previous);
+            assertTrue(now < 140);
+            previous = now;
+        }
+        assertTrue(previous > 80);
+        assertTrue(motion.stridePhase() > 1);
+        assertEquals(MiraMotion.Pose.WALK, motion.pose());
+        motion.aimDodge(0);
+        motion.tick(false, false, false);
+        assertTrue(motion.dodgePixels() < previous);
+    }
+
+    @Test
+    void reduceMotionSnapsAside() {
+        MiraMotion motion = new MiraMotion();
+        motion.aimDodge(-60);
+        motion.tick(true, false, false);
+        assertEquals(-60, motion.dodgePixels());
+        assertEquals(0, motion.stridePhase());
+    }
+
+    @Test
+    void spriteStepsOffAButtonAndLeavesTheBubbleClickable() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+          try {
+            JFrame frame = new JFrame("pixel-dodge");
+            JPanel content = new JPanel(null);
+            JButton launch = new JButton("Launch");
+            content.add(launch);
+            frame.setContentPane(content);
+            AnimeCompanionPanel bubble = new AnimeCompanionPanel(new AnimeCompanionPanel.Listener() {
+                public void onAction(CompanionAction action) {}
+                public void onSnooze(String hintId) {}
+                public void onEnabledChanged(boolean enabled) {}
+                public void onMinimalChanged(boolean minimal) {}
+                public void onScaleChanged(int percent) {}
+                public void onSideChanged(boolean left) {}
+                public void onShowAll() {}
+                public void onTalk() {}
+            });
+            MiraOverlay overlay = new MiraOverlay(bubble);
+            frame.setGlassPane(overlay);
+            overlay.setVisible(true);
+            frame.setSize(980, 720);
+            frame.setVisible(true);
+            overlay.setBounds(0, 0, frame.getRootPane().getWidth(), frame.getRootPane().getHeight());
+            overlay.layoutParts();
+            java.awt.Component sprite = overlay.getComponent(0);
+            int footX = sprite.getX() + sprite.getWidth() / 2 + 20;
+            int footY = sprite.getY() + sprite.getHeight() - 18;
+            Point inContent = SwingUtilities.convertPoint(overlay, footX, footY, content);
+            launch.setBounds(inContent.x - 50, inContent.y - 16, 140, 40);
+            int startX = sprite.getX();
+            Path shots = Path.of("target", "companion-preview");
+            Files.createDirectories(shots);
+            writeFrame(frame, shots.resolve("pixel-dodge-before.png"));
+            assertFalse(overlay.contains(footX, footY), "a button under Pixel must receive the click");
+            assertTrue(overlay.contains(bubble.getX() + 24, bubble.getY() + 28), "the speech bubble stays usable");
+            assertTrue(overlay.contains(sprite.getX() + 12, sprite.getY() + 12), "empty space under the body still belongs to Pixel");
+            for (int i = 0; i < 14; i++) {
+                overlay.steer(new Point(footX, footY));
+                overlay.motion().tick(false, false, false);
+                overlay.layoutParts();
+            }
+            assertTrue(sprite.getX() < startX - 24, "Pixel walks clear of the pointer");
+            assertTrue(overlay.contains(bubble.getX() + 24, bubble.getY() + 28));
+            writeFrame(frame, shots.resolve("pixel-dodge-after.png"));
+            frame.dispose();
+          } catch (Exception ex) {
+            throw new RuntimeException(ex);
+          }
+        });
     }
 }

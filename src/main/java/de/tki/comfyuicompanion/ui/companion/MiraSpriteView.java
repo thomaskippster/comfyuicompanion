@@ -3,6 +3,7 @@ package de.tki.comfyuicompanion.ui.companion;
 import de.tki.comfyuicompanion.service.companion.CompanionMood;
 
 import javax.swing.JComponent;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics;
@@ -30,7 +31,8 @@ public class MiraSpriteView extends JComponent {
     }
 
     int appearanceToken() {
-        return frameFor(motion).ordinal();
+        int stride = (int) Math.round(motion.stridePhase() * 8);
+        return frameFor(motion).ordinal() * 128 + (stride & 127);
     }
 
     @Override
@@ -46,19 +48,15 @@ public class MiraSpriteView extends JComponent {
         g2.translate(cx, feet);
         g2.scale(sx, sy);
         g2.translate(-cx, -feet);
-        BufferedImage image = sprites.image(frameFor(motion));
-        if (image != null) {
-            int w = getWidth() - 8;
-            int h = (int) Math.round(w * (image.getHeight() / (double) image.getWidth()));
-            if (h > getHeight() - 4) {
-                h = getHeight() - 4;
-                w = (int) Math.round(h * (image.getWidth() / (double) image.getHeight()));
-            }
-            int x = (getWidth() - w) / 2;
-            int y = getHeight() - h - 2;
-            g2.drawImage(image, x, y, w, h, null);
+        if (motion.pose() == MiraMotion.Pose.WALK && sprites.hasFrames()) {
+            paintStride(g2);
         } else {
-            paintPuppet(g2);
+            BufferedImage image = sprites.image(frameFor(motion));
+            if (image != null) {
+                drawFitted(g2, image, 1f);
+            } else {
+                paintPuppet(g2);
+            }
         }
         g2.setTransform(transform);
         g2.dispose();
@@ -66,7 +64,7 @@ public class MiraSpriteView extends JComponent {
 
     private MiraSprites.Frame frameFor(MiraMotion motion) {
         return switch (motion.pose()) {
-            case WALK -> walkFrame(motion.walkPosition());
+            case WALK -> walkFrame(motion.stridePhase());
             case HOP -> MiraSprites.Frame.HOP;
             case JUMP -> MiraSprites.Frame.JUMP;
             case WAVE -> MiraSprites.Frame.WAVE;
@@ -88,13 +86,48 @@ public class MiraSpriteView extends JComponent {
         return MiraSprites.Frame.IDLE;
     }
 
+    private static final MiraSprites.Frame[] STRIDE = {
+            MiraSprites.Frame.WALK_A,
+            MiraSprites.Frame.WALK_C,
+            MiraSprites.Frame.WALK_B,
+            MiraSprites.Frame.WALK_C
+    };
+
+    private void paintStride(Graphics2D g2) {
+        double phase = motion.stridePhase();
+        double scaled = phase % STRIDE.length;
+        if (scaled < 0) {
+            scaled += STRIDE.length;
+        }
+        int index = (int) Math.round(scaled) % STRIDE.length;
+        BufferedImage frame = sprites.image(STRIDE[index]);
+        if (frame == null) {
+            paintPuppet(g2);
+            return;
+        }
+        drawFitted(g2, frame, 1f);
+    }
+
+    private void drawFitted(Graphics2D g2, BufferedImage image, float alpha) {
+        int w = getWidth() - 8;
+        int h = (int) Math.round(w * (image.getHeight() / (double) image.getWidth()));
+        if (h > getHeight() - 4) {
+            h = getHeight() - 4;
+            w = (int) Math.round(h * (image.getWidth() / (double) image.getHeight()));
+        }
+        int x = (getWidth() - w) / 2;
+        int y = getHeight() - h - 2;
+        var previous = g2.getComposite();
+        if (alpha < 0.99f) {
+            g2.setComposite(AlphaComposite.SrcOver.derive(alpha));
+        }
+        g2.drawImage(image, x, y, w, h, null);
+        g2.setComposite(previous);
+    }
+
     private static MiraSprites.Frame walkFrame(double position) {
-        int step = (int) Math.floor(position * 4) % 4;
-        return switch (step) {
-            case 0 -> MiraSprites.Frame.WALK_A;
-            case 2 -> MiraSprites.Frame.WALK_B;
-            default -> MiraSprites.Frame.WALK_C;
-        };
+        int step = (int) Math.floor(Math.abs(position)) % STRIDE.length;
+        return STRIDE[step];
     }
 
     private void paintPuppet(Graphics2D g2) {

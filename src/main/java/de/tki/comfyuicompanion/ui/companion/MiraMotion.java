@@ -21,6 +21,9 @@ public final class MiraMotion {
     private int salt;
     private int lean;
     private boolean cursorNear;
+    private double dodge;
+    private double dodgeTarget;
+    private double stride;
 
     public void tick(boolean reduceMotion, boolean talking, boolean paused) {
         if (paused) {
@@ -36,6 +39,7 @@ public final class MiraMotion {
             } else if (blinkTicks > 0) {
                 blinkTicks--;
             }
+            easeDodge(true);
             return;
         }
         if (talking && pose != Pose.WAVE && pose != Pose.JUMP) {
@@ -46,10 +50,12 @@ public final class MiraMotion {
                 poseTicks++;
             }
             advanceBlink();
+            easeDodge(false);
             return;
         }
         poseTicks++;
         if (pose == Pose.WALK) {
+            double before = walk;
             walk += 0.012 * walkDir;
             if (walk >= 1) {
                 walk = 1;
@@ -58,6 +64,7 @@ public final class MiraMotion {
                 walk = 0;
                 walkDir = 1;
             }
+            stride += Math.abs(walk - before) * 36;
         }
         if (poseTicks > duration(pose) && cooldown <= 0) {
             pose = nextPose();
@@ -67,6 +74,7 @@ public final class MiraMotion {
             cooldown--;
         }
         advanceBlink();
+        easeDodge(false);
     }
 
     public void waveOnce() {
@@ -105,7 +113,7 @@ public final class MiraMotion {
 
     public void noticeCursor(int deltaX, boolean near) {
         lean = Math.max(-16, Math.min(16, deltaX / 10));
-        if (near && !cursorNear && pose == Pose.IDLE && cooldown <= 0) {
+        if (near && !cursorNear && pose == Pose.IDLE && cooldown <= 0 && Math.abs(dodgeTarget) < 1) {
             waveOnce();
         }
         cursorNear = near;
@@ -113,6 +121,45 @@ public final class MiraMotion {
 
     public int leanPixels() {
         return lean;
+    }
+
+    /**
+     * Slides Pixel sideways, in pixels from the patrol spot. The slide eases
+     * over several ticks so a dodge reads as a walk instead of a jump.
+     */
+    public void aimDodge(int pixels) {
+        dodgeTarget = pixels;
+    }
+
+    public int dodgePixels() {
+        return (int) Math.round(dodge);
+    }
+
+    public double stridePhase() {
+        return stride;
+    }
+
+    public boolean traveling() {
+        return Math.abs(dodge - dodgeTarget) > 1.5 || Math.abs(dodge) > 1.5;
+    }
+
+    private void easeDodge(boolean snap) {
+        double before = dodge;
+        if (snap) {
+            dodge = dodgeTarget;
+        } else {
+            double delta = dodgeTarget - dodge;
+            dodge += delta * 0.22;
+            if (Math.abs(delta) < 0.6) {
+                dodge = dodgeTarget;
+            }
+        }
+        double moved = Math.abs(dodge - before);
+        if (!snap && moved > 0.35) {
+            stride += moved / 12.0;
+            pose = Pose.WALK;
+            poseTicks = Math.max(poseTicks, 1);
+        }
     }
 
     public int bobPixels() {

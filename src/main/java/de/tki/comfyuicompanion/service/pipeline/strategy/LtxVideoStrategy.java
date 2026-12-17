@@ -68,11 +68,12 @@ public class LtxVideoStrategy implements IVideoModelStrategy {
 
     @Override
     public de.tki.comfyuicompanion.domain.VideoPresetConfig getDefaultPreset(boolean isLowVram) {
-        int w = isLowVram ? 1024 : 1280;
-        int h = isLowVram ? 576 : 720;
+        int w = 768;
+        int h = isLowVram ? 432 : 512;
+        int steps = isLowVram ? 20 : 24;
         return new de.tki.comfyuicompanion.domain.VideoPresetConfig(
-                DISPLAY_NAME, w, h, 30, 3.0, 127, ID,
-                "Detected Preset: LTX-Video High-Speed (" + w + "x" + h + " | 24 fps)"
+                DISPLAY_NAME, w, h, steps, 3.0, 127, ID,
+                "LTX-Video · " + w + "×" + h + " · " + steps + " steps · CFG 3.0 · 24 fps"
         );
     }
 

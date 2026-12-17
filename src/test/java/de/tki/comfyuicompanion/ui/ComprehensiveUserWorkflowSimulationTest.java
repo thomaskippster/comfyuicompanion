@@ -92,7 +92,7 @@ public class ComprehensiveUserWorkflowSimulationTest {
         assertEquals(1280, panel.getVideoWidth());
         assertEquals(720, panel.getVideoHeight());
         assertEquals(5, panel.getVideoDuration());
-        assertEquals(28, panel.getVideoSteps());
+        assertEquals(30, panel.getVideoSteps());
         assertEquals(3.5, panel.getVideoCfg(), 0.001);
         assertEquals(127, panel.getVideoMotion());
 

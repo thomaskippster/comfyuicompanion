@@ -187,6 +187,7 @@ public class VideoWorkflowBuilder {
         int splitStepLora = Math.max(1, stepsLora / 2);
         double userCfg = scene.getCfgScale() > 0 ? scene.getCfgScale() : (renderPlan != null ? renderPlan.videoCfg() : 3.5);
         if (userCfg > 5.0) userCfg = 4.0;
+        double shift = (long) width * height >= 1280L * 704L ? 8.0 : 5.0;
         double cfgNoLora = userCfg;
         double cfgLora = 1.0;
 
@@ -211,11 +212,11 @@ public class VideoWorkflowBuilder {
             workflowJson.put("129:102", makeNode("LoraLoaderModelOnly", new JSONObject().put("lora_name", lowNoiseLora).put("strength_model", 1.0).put("model", link("129:96", 0))));
             workflowJson.put("129:116", makeNode("ComfySwitchNode", new JSONObject().put("switch", link("129:131", 0)).put("on_false", link("129:95", 0)).put("on_true", link("129:101", 0))));
             workflowJson.put("129:117", makeNode("ComfySwitchNode", new JSONObject().put("switch", link("129:131", 0)).put("on_false", link("129:96", 0)).put("on_true", link("129:102", 0))));
-            workflowJson.put("129:104", makeNode("ModelSamplingSD3", new JSONObject().put("shift", 5.0).put("model", link("129:116", 0))));
-            workflowJson.put("129:103", makeNode("ModelSamplingSD3", new JSONObject().put("shift", 5.0).put("model", link("129:117", 0))));
+            workflowJson.put("129:104", makeNode("ModelSamplingSD3", new JSONObject().put("shift", shift).put("model", link("129:116", 0))));
+            workflowJson.put("129:103", makeNode("ModelSamplingSD3", new JSONObject().put("shift", shift).put("model", link("129:117", 0))));
         } else {
-            workflowJson.put("129:104", makeNode("ModelSamplingSD3", new JSONObject().put("shift", 5.0).put("model", link("129:95", 0))));
-            workflowJson.put("129:103", makeNode("ModelSamplingSD3", new JSONObject().put("shift", 5.0).put("model", link("129:96", 0))));
+            workflowJson.put("129:104", makeNode("ModelSamplingSD3", new JSONObject().put("shift", shift).put("model", link("129:95", 0))));
+            workflowJson.put("129:103", makeNode("ModelSamplingSD3", new JSONObject().put("shift", shift).put("model", link("129:96", 0))));
         }
 
         workflowJson.put("129:89", makeNode("CLIPTextEncode", new JSONObject().put("text", negativePrompt).put("clip", link("129:84", 0))));

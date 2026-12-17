@@ -2,6 +2,7 @@ package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.pipeline.strategy.VideoModelStrategyRegistry;
+import de.tki.comfyuicompanion.service.pipeline.strategy.Wan22VideoStrategy;
 import de.tki.comfyuicompanion.ui.CardPanel;
 import de.tki.comfyuicompanion.ui.ThemeManager;
 import de.tki.comfyuicompanion.ui.dialog.RecentGenerationsAssetPickerDialog;
@@ -12,6 +13,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
@@ -53,6 +55,8 @@ public class VideoArchitectConfigPanel extends CardPanel {
     private JComboBox<String> videoModelCombo;
     private JButton btnRefreshModels;
     private JLabel videoPresetLabel;
+    private JLabel recipeLabel;
+    private JCheckBox fineTuneBox;
     private JTextArea promptSubjectField;
     private JTextField actorAnchorField;
     private JButton btnSuggestSubject;
@@ -149,6 +153,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
         };
         videoModelCombo = new JComboBox<>(modelNames);
         videoModelCombo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        videoModelCombo.setSelectedItem(Wan22VideoStrategy.DISPLAY_NAME);
         videoModelCombo.addActionListener(e -> updateModelPreset());
         modelRow.add(videoModelCombo, BorderLayout.CENTER);
 
@@ -189,6 +194,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
         btnQuickTikTok.setToolTipText("Auto-configures 720x1280 (9:16 vertical), 4s duration, CFG 3.5, and Two-Phase Flux->Wan 2.1 rendering.");
         btnQuickTikTok.addActionListener(e -> {
             samplingParamsPanel.applyTikTok916Preset();
+            refreshRecipe();
             consoleLogger.accept("📱 Configured 1-Click TikTok / Reels 9:16 preset (720x1280 | 4s | 2-Phase Flux->Wan 2.1 active).");
         });
 
@@ -197,6 +203,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
         btnQuickCinema.setToolTipText("Auto-configures 1280x720 (16:9 widescreen), 5s duration, CFG 3.5, and Two-Phase Flux->Wan 2.1 rendering.");
         btnQuickCinema.addActionListener(e -> {
             samplingParamsPanel.applyWidescreenPreset();
+            refreshRecipe();
             consoleLogger.accept("🎬 Configured 1-Click Cinematic 16:9 preset (1280x720 | 5s | 2-Phase Flux->Wan 2.1 active).");
         });
 
@@ -265,9 +272,35 @@ public class VideoArchitectConfigPanel extends CardPanel {
         // 3. Consistency / Start Image
         initStartImageRow(subLabelFont);
 
-        // 4 & 5. Sampling Parameters Panel
+        recipeLabel = new JLabel(" ");
+        recipeLabel.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        recipeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(recipeLabel);
+        add(Box.createVerticalStrut(8));
+
+        fineTuneBox = new JCheckBox("Fine tune");
+        fineTuneBox.setFont(subLabelFont);
+        fineTuneBox.setOpaque(false);
+        fineTuneBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        fineTuneBox.setToolTipText("Resolution, steps, CFG, and the pipeline stages. The selected model already fills these in.");
+        fineTuneBox.addActionListener(e -> {
+            samplingParamsPanel.setVisible(fineTuneBox.isSelected());
+            revalidate();
+            repaint();
+        });
+        add(fineTuneBox);
+        add(Box.createVerticalStrut(6));
+
+        samplingParamsPanel.setVisible(false);
+        javax.swing.event.ChangeListener recipeListener = e -> refreshRecipe();
+        samplingParamsPanel.getVideoWidthSpinner().addChangeListener(recipeListener);
+        samplingParamsPanel.getVideoHeightSpinner().addChangeListener(recipeListener);
+        samplingParamsPanel.getVideoDurationSpinner().addChangeListener(recipeListener);
+        samplingParamsPanel.getVideoStepsSpinner().addChangeListener(recipeListener);
+        samplingParamsPanel.getVideoCfgSpinner().addChangeListener(recipeListener);
         add(samplingParamsPanel);
         add(Box.createVerticalStrut(18));
+        refreshRecipe();
 
         // 6. Autonomous Action
         btnAutoPilot = new JButton("Agent: Auto-Pilot (End-to-End)", SvgIconFactory.get(AppIcon.AGENT));
@@ -366,6 +399,7 @@ public class VideoArchitectConfigPanel extends CardPanel {
                     samplingParamsPanel.getVideoWidthSpinner(), samplingParamsPanel.getVideoHeightSpinner(),
                     samplingParamsPanel.getVideoStepsSpinner(), samplingParamsPanel.getVideoCfgSpinner(),
                     videoPresetLabel, consoleLogger, samplingParamsPanel.getVideoDurationSpinner(), configService);
+            refreshRecipe();
         }
     }
 
@@ -379,7 +413,25 @@ public class VideoArchitectConfigPanel extends CardPanel {
                     samplingParamsPanel.getVideoWidthSpinner(), samplingParamsPanel.getVideoHeightSpinner(),
                     samplingParamsPanel.getVideoStepsSpinner(), samplingParamsPanel.getVideoCfgSpinner(),
                     consoleLogger, samplingParamsPanel.getVideoDurationSpinner());
+            refreshRecipe();
         }
+    }
+
+    private void refreshRecipe() {
+        if (recipeLabel == null || samplingParamsPanel == null) {
+            return;
+        }
+        double cfg = samplingParamsPanel.getVideoCfg();
+        String cfgText = Math.abs(cfg - Math.rint(cfg)) < 0.05
+                ? String.format("%.0f", cfg)
+                : String.format("%.1f", cfg);
+        recipeLabel.setText(samplingParamsPanel.getVideoWidth() + "×" + samplingParamsPanel.getVideoHeight()
+                + " · " + samplingParamsPanel.getVideoSteps() + " steps · CFG " + cfgText
+                + " · " + samplingParamsPanel.getVideoDuration() + " s");
+    }
+
+    public boolean isFineTuneOpen() {
+        return fineTuneBox != null && fineTuneBox.isSelected();
     }
 
     /**

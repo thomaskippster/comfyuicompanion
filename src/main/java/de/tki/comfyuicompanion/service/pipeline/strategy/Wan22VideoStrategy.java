@@ -65,11 +65,12 @@ public class Wan22VideoStrategy implements IVideoModelStrategy {
 
     @Override
     public de.tki.comfyuicompanion.domain.VideoPresetConfig getDefaultPreset(boolean isLowVram) {
-        int w = isLowVram ? 1024 : 1280;
-        int h = isLowVram ? 576 : 720;
+        int w = isLowVram ? 832 : 1280;
+        int h = isLowVram ? 480 : 720;
+        int steps = isLowVram ? 20 : 30;
         return new de.tki.comfyuicompanion.domain.VideoPresetConfig(
-                DISPLAY_NAME, w, h, 20, 3.0, 127, ID,
-                "Detected Preset: Wan 2.2 Cinematic Video (" + w + "x" + h + " | 16 fps)"
+                DISPLAY_NAME, w, h, steps, 3.5, 127, ID,
+                "Wan 2.2 · " + w + "×" + h + " · " + steps + " steps · CFG 3.5 · 16 fps"
         );
     }
 

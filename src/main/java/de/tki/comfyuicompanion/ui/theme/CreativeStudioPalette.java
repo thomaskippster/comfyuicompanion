@@ -8,9 +8,13 @@ import java.awt.Color;
  */
 public final class CreativeStudioPalette {
 
-    public static final int ARC = 18;
+    public static final int ARC = DesignTokens.RADIUS_BUTTON;
 
     public static final Color ACCENT_PURPLE = new Color(0xA855F7);
+    /** Button and selection fill. White text on this purple clears WCAG AA. */
+    public static final Color ACCENT_BUTTON = new Color(0x6D28D9);
+    public static final Color ACCENT_LINK_DARK = new Color(0xC4B5FD);
+    public static final Color ACCENT_LINK_LIGHT = new Color(0x6D28D9);
 
     public static final Color DARK_BG = new Color(0x0B0D14);
     public static final Color DARK_CARD = new Color(0x141726);
@@ -26,7 +30,7 @@ public final class CreativeStudioPalette {
     public static final Color LIGHT_BORDER = new Color(0xE4DCF7);
     public static final Color LIGHT_TEXT = new Color(0x1A1430);
     public static final Color LIGHT_TEXT_SECONDARY = new Color(0x5B5678);
-    public static final Color LIGHT_TEAL = new Color(0x0D9488);
+    public static final Color LIGHT_TEAL = new Color(0x0F766E);
     public static final Color LIGHT_INPUT = new Color(0xFFFFFF);
     public static final Color LIGHT_HOVER = new Color(0xF3EEFF);
 
@@ -57,6 +61,31 @@ public final class CreativeStudioPalette {
 
     public static Color teal(boolean dark) {
         return dark ? DARK_TEAL : LIGHT_TEAL;
+    }
+
+    public static Color accentLink(boolean dark) {
+        return dark ? ACCENT_LINK_DARK : ACCENT_LINK_LIGHT;
+    }
+
+    /**
+     * WCAG relative-luminance contrast ratio. 4.5 is AA for normal text.
+     */
+    public static double contrastRatio(Color a, Color b) {
+        double lighter = Math.max(relativeLuminance(a), relativeLuminance(b));
+        double darker = Math.min(relativeLuminance(a), relativeLuminance(b));
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double relativeLuminance(Color color) {
+        double r = channel(color.getRed());
+        double g = channel(color.getGreen());
+        double b = channel(color.getBlue());
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    private static double channel(int value) {
+        double s = value / 255.0;
+        return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
     }
 
     public static Color input(boolean dark) {

@@ -21,7 +21,7 @@ class CreativeStudioThemeTest {
             assertEquals(CreativeStudioPalette.LIGHT_TEXT, ThemeManager.getTextColor());
             assertEquals(CreativeStudioPalette.LIGHT_TEXT_SECONDARY, ThemeManager.getTextSecondaryColor());
             assertEquals(CreativeStudioPalette.LIGHT_BORDER, ThemeManager.getBorderColor());
-            assertEquals(18, UIManager.getInt("Component.arc"));
+            assertEquals(20, UIManager.getInt("Component.arc"));
             assertEquals("CreativeStudioLight", UIManager.getLookAndFeel().getName());
 
             ThemeManager.applyTheme(true);
@@ -29,7 +29,7 @@ class CreativeStudioThemeTest {
             assertEquals(CreativeStudioPalette.DARK_CARD, ThemeManager.getCardBackgroundColor());
             assertEquals(CreativeStudioPalette.DARK_TEXT, ThemeManager.getTextColor());
             assertEquals(CreativeStudioPalette.ACCENT_PURPLE, ThemeManager.getAccentColor());
-            assertEquals(18, UIManager.getInt("Button.arc"));
+            assertEquals(20, UIManager.getInt("Button.arc"));
             assertEquals("CreativeStudioDark", UIManager.getLookAndFeel().getName());
         });
     }

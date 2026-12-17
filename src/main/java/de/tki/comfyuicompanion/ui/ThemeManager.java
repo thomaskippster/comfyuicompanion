@@ -3,6 +3,7 @@ package de.tki.comfyuicompanion.ui;
 import de.tki.comfyuicompanion.ui.theme.CreativeStudioDarkLaf;
 import de.tki.comfyuicompanion.ui.theme.CreativeStudioLightLaf;
 import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
+import de.tki.comfyuicompanion.ui.theme.DesignTokens;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -51,11 +52,11 @@ public class ThemeManager {
 
     private static Font getOrDetectDefaultFont() {
         if (cachedDefaultFont == null) {
-            Font defaultFont = new Font("Segoe UI", Font.PLAIN, 13);
+            Font defaultFont = new Font("Segoe UI", Font.PLAIN, (int) DesignTokens.TYPE_BODY);
             try {
                 for (String fontName : GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()) {
                     if (fontName.equalsIgnoreCase("Inter") || fontName.equalsIgnoreCase("Roboto")) {
-                        defaultFont = new Font(fontName, Font.PLAIN, 13);
+                        defaultFont = new Font(fontName, Font.PLAIN, (int) DesignTokens.TYPE_BODY);
                         break;
                     }
                 }
@@ -98,17 +99,29 @@ public class ThemeManager {
         Color teal = ui(CreativeStudioPalette.teal(dark));
         Color input = ui(CreativeStudioPalette.input(dark));
         Color hover = ui(CreativeStudioPalette.hover(dark));
-        Color purple = ui(CreativeStudioPalette.ACCENT_PURPLE);
+        Color accent = ui(CreativeStudioPalette.ACCENT_BUTTON);
         Color onAccent = ui(Color.WHITE);
+        Color link = ui(CreativeStudioPalette.accentLink(dark));
 
-        UIManager.put("Button.arc", CreativeStudioPalette.ARC);
-        UIManager.put("Component.arc", CreativeStudioPalette.ARC);
-        UIManager.put("TextComponent.arc", CreativeStudioPalette.ARC);
-        UIManager.put("ProgressBar.arc", 999);
+        UIManager.put("Button.arc", DesignTokens.RADIUS_BUTTON);
+        UIManager.put("Component.arc", DesignTokens.RADIUS_BUTTON);
+        UIManager.put("TextComponent.arc", DesignTokens.RADIUS_CONTROL);
+        UIManager.put("ProgressBar.arc", DesignTokens.RADIUS_PILL);
         UIManager.put("CheckBox.arc", 8);
+        UIManager.put("Component.focusWidth", DesignTokens.FOCUS_WIDTH);
+        UIManager.put("Component.innerFocusWidth", 1);
+        UIManager.put("Component.focusColor", accent);
         UIManager.put("TitlePane.unifiedBackground", true);
-        UIManager.put("CheckBox.icon.focusWidth", 1);
+        UIManager.put("CheckBox.icon.focusWidth", DesignTokens.FOCUS_WIDTH);
         UIManager.put("PasswordField.showRevealButton", true);
+        UIManager.put("Button.margin", new Insets(8, 16, 8, 16));
+        UIManager.put("TextComponent.margin", new Insets(6, 10, 6, 10));
+        UIManager.put("TabbedPane.tabHeight", DesignTokens.TAB_HEIGHT);
+        UIManager.put("TabbedPane.tabInsets", new Insets(8, 16, 8, 16));
+        UIManager.put("Table.rowHeight", DesignTokens.TABLE_ROW);
+        UIManager.put("ScrollBar.width", 12);
+        UIManager.put("ScrollBar.thumbArc", DesignTokens.RADIUS_PILL);
+        UIManager.put("ScrollBar.showButtons", false);
 
         UIManager.put("DefaultBackgroundColor", bg);
         UIManager.put("Panel.background", bg);
@@ -117,11 +130,12 @@ public class ThemeManager {
 
         UIManager.put("Table.background", card);
         UIManager.put("Table.foreground", text);
-        UIManager.put("Table.selectionBackground", purple);
+        UIManager.put("Table.selectionBackground", accent);
         UIManager.put("Table.selectionForeground", onAccent);
+        UIManager.put("Table.rowHeight", DesignTokens.TABLE_ROW);
         UIManager.put("List.background", card);
         UIManager.put("List.foreground", text);
-        UIManager.put("List.selectionBackground", purple);
+        UIManager.put("List.selectionBackground", accent);
         UIManager.put("List.selectionForeground", onAccent);
 
         UIManager.put("TextArea.background", input);
@@ -136,7 +150,7 @@ public class ThemeManager {
         UIManager.put("Spinner.foreground", text);
 
         UIManager.put("Component.borderColor", border);
-        UIManager.put("Component.focusedBorderColor", purple);
+        UIManager.put("Component.focusedBorderColor", accent);
         UIManager.put("TextComponent.borderWidth", 1);
         UIManager.put("Separator.foreground", border);
 
@@ -157,9 +171,10 @@ public class ThemeManager {
         UIManager.put("TabbedPane.foreground", secondary);
         UIManager.put("TabbedPane.selectedBackground", card);
         UIManager.put("TabbedPane.selectedForeground", text);
-        UIManager.put("TabbedPane.underlineColor", purple);
+        UIManager.put("TabbedPane.underlineColor", accent);
         UIManager.put("TabbedPane.underlineHeight", 3);
-        UIManager.put("TabbedPane.focusColor", purple);
+        UIManager.put("TabbedPane.focusColor", accent);
+        UIManager.put("TabbedPane.tabHeight", DesignTokens.TAB_HEIGHT);
         UIManager.put("TabbedPane.contentAreaColor", bg);
 
         UIManager.put("ProgressBar.foreground", teal);
@@ -179,9 +194,16 @@ public class ThemeManager {
         UIManager.put("SlimStat.barBackground", ui(dark ? CreativeStudioPalette.DARK_HOVER : CreativeStudioPalette.LIGHT_BORDER));
         UIManager.put("MainTabs.gradientStart", bg);
         UIManager.put("MainTabs.gradientEnd", bg);
-        UIManager.put("MainTabs.glowStart", ui(new Color(purple.getRed(), purple.getGreen(), purple.getBlue(), dark ? 22 : 16)));
-        UIManager.put("PromptLab.presetForeground", purple);
+        UIManager.put("MainTabs.glowStart", ui(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), dark ? 28 : 18)));
+        UIManager.put("PromptLab.presetForeground", link);
         UIManager.put("CreativeStudio.textSecondary", secondary);
+        UIManager.put("CreativeStudio.accent", accent);
+        UIManager.put("CreativeStudio.link", link);
+        UIManager.put("Button.default.background", accent);
+        UIManager.put("Button.default.foreground", onAccent);
+        UIManager.put("Button.default.hoverBackground", ui(accent.brighter()));
+        UIManager.put("CheckBox.icon.selectedBackground", accent);
+        UIManager.put("CheckBox.icon.selectedBorderColor", accent);
     }
 
     public static Color getAppBackgroundColor() {

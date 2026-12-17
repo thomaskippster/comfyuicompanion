@@ -13,7 +13,8 @@ public final class CompanionSetupAssembler {
     }
 
     public static SetupSnapshot assemble(CompanionSnapshot raw, ConfigService config,
-                                         Integer vramGb, Integer ramGb, Boolean cpuOnly, boolean rendering) {
+                                         Integer vramGb, Integer ramGb, Boolean cpuOnly, boolean rendering,
+                                         boolean comfyLaunchAttempted) {
         SetupSnapshot base = SetupSnapshot.from(raw);
         SetupSnapshot.Builder builder = SetupSnapshot.builder()
                 .comfyInstalled(base.comfyInstalled)
@@ -22,6 +23,7 @@ public final class CompanionSetupAssembler {
                 .comfyUrlLoopback(base.comfyUrlLoopback)
                 .comfyEndpoint(base.comfyEndpoint)
                 .comfyReachable(base.comfyReachable)
+                .comfyLaunchAttempted(comfyLaunchAttempted)
                 .bridgeState(base.bridgeState)
                 .videoArchitectEnabled(base.videoArchitectEnabled)
                 .missingVideoModels(base.missingVideoModels)

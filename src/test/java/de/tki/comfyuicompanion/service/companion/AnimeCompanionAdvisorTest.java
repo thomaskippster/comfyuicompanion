@@ -39,16 +39,25 @@ class AnimeCompanionAdvisorTest {
     @Test
     void snoozeHidesAHintUntilItExpires() {
         CompanionSnapshot snapshot = CompanionSnapshot.ready();
-        CompanionSnapshot missing = new CompanionSnapshot(
-                true, true, true, true, "127.0.0.1:8188", false,
-                CompanionBridgeState.OUTDATED, false, List.of(), List.of(), true, true, List.of());
+        SetupSnapshot missing = SetupSnapshot.builder()
+                .comfyInstalled(true)
+                .settingsConfigured(true)
+                .comfyUrlExplicit(true)
+                .comfyUrlLoopback(true)
+                .comfyEndpoint("127.0.0.1:8188")
+                .comfyReachable(false)
+                .comfyLaunchAttempted(true)
+                .bridgeState(CompanionBridgeState.OUTDATED)
+                .gitAvailable(true)
+                .huggingFaceTokenPresent(true)
+                .build();
         CompanionSnoozeStore snooze = new CompanionSnoozeStore();
         AnimeCompanionAdvisor advisor = new AnimeCompanionAdvisor();
         snooze.snooze("bridge-outdated", 5_000);
         snooze.snooze("comfy-unreachable", 5_000);
 
-        assertTrue(advisor.evaluate(missing, snooze, 1_000).isEmpty());
-        List<CompanionHint> later = advisor.evaluate(missing, snooze, 5_000);
+        assertTrue(advisor.rank(missing, null, snooze, 1_000).isEmpty());
+        List<CompanionHint> later = advisor.rank(missing, null, snooze, 5_000).stream().map(RankedHint::hint).toList();
         assertHint(later, "comfy-unreachable", CompanionAction.SCAN_COMFY, "127.0.0.1:8188");
         assertHint(later, "bridge-outdated", CompanionAction.INSTALL_BRIDGE, "401");
         assertTrue(advisor.evaluate(snapshot, snooze, 1_000).isEmpty());

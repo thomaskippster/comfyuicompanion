@@ -65,6 +65,7 @@ public final class AnimeCompanionController {
     private volatile Integer lastRamGb;
     private volatile Boolean lastCpuOnly;
     private volatile boolean rendering;
+    private volatile java.util.function.BooleanSupplier comfyLaunchAttempted = () -> false;
     private long gitCheckedAt;
     private boolean gitAvailable = true;
 
@@ -215,6 +216,18 @@ public final class AnimeCompanionController {
         lastCpuOnly = !nvidiaPresent || vramBytes <= 0;
     }
 
+    public void watchComfyLaunches(java.util.function.BooleanSupplier comfyLaunchAttempted) {
+        this.comfyLaunchAttempted = comfyLaunchAttempted == null ? () -> false : comfyLaunchAttempted;
+    }
+
+    private boolean comfyLaunchAttempted() {
+        try {
+            return comfyLaunchAttempted.getAsBoolean();
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
     public void noteRendering(boolean rendering) {
         this.rendering = rendering;
         overlay.setPaused(rendering);
@@ -227,7 +240,8 @@ public final class AnimeCompanionController {
         try {
             latest = probe.inspect(configService, gitAvailable());
             checked = true;
-            SetupSnapshot setup = CompanionSetupAssembler.assemble(latest, configService, lastVramGb, lastRamGb, lastCpuOnly, rendering);
+            SetupSnapshot setup = CompanionSetupAssembler.assemble(
+                    latest, configService, lastVramGb, lastRamGb, lastCpuOnly, rendering, comfyLaunchAttempted());
             ranked = advisor.rank(setup, learning, snooze, System.currentTimeMillis());
             SwingUtilities.invokeLater(this::publish);
         } catch (RuntimeException ex) {

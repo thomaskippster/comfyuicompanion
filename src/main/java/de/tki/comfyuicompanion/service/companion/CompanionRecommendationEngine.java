@@ -97,7 +97,7 @@ public final class CompanionRecommendationEngine {
         } else if ("api-keys-missing".equals(rule.id()) && !snapshot.missingApiKeyProviders.isEmpty()) {
             message = "Für " + String.join(" und ", snapshot.missingApiKeyProviders) + " ist noch kein Schlüssel hinterlegt.";
         } else if ("comfy-unreachable".equals(rule.id()) && snapshot.comfyEndpoint != null && !snapshot.comfyEndpoint.isBlank()) {
-            message = "Die Installation ist da, aber " + snapshot.comfyEndpoint + " antwortet gerade nicht. Ein Start oder ein kurzer Scan klärt das.";
+            message = "ComfyUI wurde gestartet, aber " + snapshot.comfyEndpoint + " antwortet nicht. Die Konsole oder ein kurzer Scan zeigt, woran es liegt.";
         }
         return new CompanionHint(rule.id(), text.mood(), text.title(), message, text.actionLabel(), text.action(), false);
     }

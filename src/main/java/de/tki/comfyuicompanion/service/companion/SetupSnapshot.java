@@ -17,6 +17,8 @@ public final class SetupSnapshot {
     public final boolean comfyUrlLoopback;
     public final String comfyEndpoint;
     public final boolean comfyReachable;
+    /** True after a start button launched ComfyUI and that launch is no longer in progress. */
+    public final boolean comfyLaunchAttempted;
     public final CompanionBridgeState bridgeState;
     public final boolean videoArchitectEnabled;
     public final List<String> missingVideoModels;
@@ -76,6 +78,7 @@ public final class SetupSnapshot {
         this.comfyUrlLoopback = b.comfyUrlLoopback;
         this.comfyEndpoint = b.comfyEndpoint == null ? "" : b.comfyEndpoint;
         this.comfyReachable = b.comfyReachable;
+        this.comfyLaunchAttempted = b.comfyLaunchAttempted;
         this.bridgeState = b.bridgeState == null ? CompanionBridgeState.NOT_APPLICABLE : b.bridgeState;
         this.videoArchitectEnabled = b.videoArchitectEnabled;
         this.missingVideoModels = List.copyOf(b.missingVideoModels);
@@ -160,6 +163,7 @@ public final class SetupSnapshot {
         private boolean comfyUrlLoopback;
         private String comfyEndpoint = "";
         private boolean comfyReachable;
+        private boolean comfyLaunchAttempted;
         private CompanionBridgeState bridgeState = CompanionBridgeState.NOT_APPLICABLE;
         private boolean videoArchitectEnabled;
         private List<String> missingVideoModels = List.of();
@@ -217,6 +221,7 @@ public final class SetupSnapshot {
         public Builder comfyUrlLoopback(boolean v) { comfyUrlLoopback = v; return this; }
         public Builder comfyEndpoint(String v) { comfyEndpoint = v; return this; }
         public Builder comfyReachable(boolean v) { comfyReachable = v; return this; }
+        public Builder comfyLaunchAttempted(boolean v) { comfyLaunchAttempted = v; return this; }
         public Builder bridgeState(CompanionBridgeState v) { bridgeState = v; return this; }
         public Builder videoArchitectEnabled(boolean v) { videoArchitectEnabled = v; return this; }
         public Builder missingVideoModels(List<String> v) { missingVideoModels = v == null ? List.of() : new ArrayList<>(v); return this; }

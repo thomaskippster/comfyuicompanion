@@ -400,6 +400,7 @@ public class Main extends JFrame {
         if (uiComponents.settingsPanelCoordinator != null) {
             uiComponents.settingsPanelCoordinator.setOnCompanionToggled(animeCompanion::setEnabled);
         }
+        animeCompanion.watchComfyLaunches(() -> processController != null && processController.shouldReportUnreachable());
         animeCompanion.install(this);
     }
 

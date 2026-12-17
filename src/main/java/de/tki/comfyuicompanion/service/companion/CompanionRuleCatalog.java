@@ -54,9 +54,9 @@ public final class CompanionRuleCatalog {
                         "Ich spreche ComfyUI nur auf dem Loopback an, zum Beispiel 127.0.0.1:8188. Eine andere Adresse lasse ich bewusst liegen.",
                         "Adresse korrigieren", CompanionAction.OPEN_SETTINGS)));
         rules.add(rule("comfy-unreachable", "Blocker", score(5, 5, 5, 5),
-                s -> s.comfyInstalled && s.comfyUrlExplicit && s.comfyUrlLoopback && !s.comfyReachable,
+                s -> s.comfyInstalled && s.comfyUrlExplicit && s.comfyUrlLoopback && !s.comfyReachable && s.comfyLaunchAttempted,
                 new HintText(CompanionMood.WARNING, "ComfyUI antwortet nicht",
-                        "Die Installation ist da, aber 127.0.0.1:8188 antwortet gerade nicht. Ein Start oder ein kurzer Scan klärt das.",
+                        "ComfyUI wurde gestartet, aber 127.0.0.1:8188 antwortet nicht. Die Konsole oder ein kurzer Scan zeigt, woran es liegt.",
                         "Verbindung prüfen", CompanionAction.SCAN_COMFY)));
         rules.add(rule("bridge-missing", "Blocker", score(5, 4, 5, 5),
                 s -> s.comfyInstalled && s.bridgeState == CompanionBridgeState.MISSING,

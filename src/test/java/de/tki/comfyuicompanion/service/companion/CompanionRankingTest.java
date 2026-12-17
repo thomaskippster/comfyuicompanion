@@ -26,6 +26,38 @@ class CompanionRankingTest {
     }
 
     @Test
+    void unreachableWaitsUntilALaunchHasFinished() {
+        SetupSnapshot quiet = SetupSnapshot.builder()
+                .comfyInstalled(true)
+                .settingsConfigured(true)
+                .comfyUrlExplicit(true)
+                .comfyUrlLoopback(true)
+                .comfyEndpoint("127.0.0.1:8188")
+                .comfyReachable(false)
+                .bridgeState(CompanionBridgeState.CURRENT)
+                .gitAvailable(true)
+                .huggingFaceTokenPresent(true)
+                .build();
+        assertTrue(new AnimeCompanionAdvisor().rank(quiet, null, new CompanionSnoozeStore(), 0).stream()
+                .noneMatch(item -> "comfy-unreachable".equals(item.hint().id())));
+
+        SetupSnapshot failedStart = SetupSnapshot.builder()
+                .comfyInstalled(true)
+                .settingsConfigured(true)
+                .comfyUrlExplicit(true)
+                .comfyUrlLoopback(true)
+                .comfyEndpoint("127.0.0.1:8188")
+                .comfyReachable(false)
+                .comfyLaunchAttempted(true)
+                .bridgeState(CompanionBridgeState.CURRENT)
+                .gitAvailable(true)
+                .huggingFaceTokenPresent(true)
+                .build();
+        assertEquals("comfy-unreachable", top(failedStart).hint().id());
+        assertTrue(top(failedStart).hint().message().contains("wurde gestartet"));
+    }
+
+    @Test
     void freshInstallLeadsWithComfyUi() {
         assertEquals("comfy-missing", top(CompanionProfiles.freshInstall()).hint().id());
     }

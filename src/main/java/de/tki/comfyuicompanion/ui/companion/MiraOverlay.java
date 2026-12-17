@@ -29,6 +29,7 @@ public class MiraOverlay extends JComponent {
     private boolean onLeft;
     private boolean minimal;
     private String lastHintId = "";
+    private int lastAppearance = -1;
 
     public MiraOverlay(AnimeCompanionPanel bubble) {
         this.bubble = bubble;
@@ -116,18 +117,25 @@ public class MiraOverlay extends JComponent {
         noticePointer();
         var hint = bubble.currentHint();
         sprite.setMood(hint == null ? de.tki.comfyuicompanion.service.companion.CompanionMood.IDLE : hint.mood());
-        bubble.revealTick(reduceMotion || freeze || !animations);
+        boolean textAdvanced = bubble.revealTick(reduceMotion || freeze || !animations);
         layoutParts();
-        repaintMoved(previous, spriteBounds);
-        repaintMoved(previousBubble, bubbleBounds);
-        sprite.repaint();
-        bubble.repaint();
-    }
-
-    private void repaintMoved(Rectangle before, Rectangle after) {
-        if (!before.equals(after)) {
-            repaint(before);
-            repaint(after);
+        boolean spriteMoved = !previous.equals(spriteBounds);
+        boolean bubbleMoved = !previousBubble.equals(bubbleBounds);
+        if (spriteMoved) {
+            repaint(previous);
+            repaint(spriteBounds);
+        }
+        if (bubbleMoved) {
+            repaint(previousBubble);
+            repaint(bubbleBounds);
+        }
+        int appearance = sprite.appearanceToken();
+        if (spriteMoved || appearance != lastAppearance) {
+            sprite.repaint();
+            lastAppearance = appearance;
+        }
+        if (bubbleMoved || textAdvanced) {
+            bubble.repaint();
         }
     }
 

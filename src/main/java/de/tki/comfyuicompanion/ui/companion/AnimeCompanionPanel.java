@@ -271,19 +271,20 @@ public class AnimeCompanionPanel extends JPanel {
         revalidate();
     }
 
-    public void revealTick(boolean instant) {
+    public boolean revealTick(boolean instant) {
         if (fullMessage.isEmpty()) {
-            return;
+            return false;
         }
         if (instant || shownChars >= fullMessage.length()) {
             if (shownChars >= fullMessage.length() && fullMessage.equals(message.getText())) {
-                return;
+                return false;
             }
             shownChars = fullMessage.length();
         } else {
             shownChars = Math.min(fullMessage.length(), shownChars + 2);
         }
         message.setText(fullMessage.substring(0, shownChars));
+        return true;
     }
 
     public boolean isTalking() {

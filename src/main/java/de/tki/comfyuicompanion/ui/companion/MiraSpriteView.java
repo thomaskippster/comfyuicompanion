@@ -29,6 +29,10 @@ public class MiraSpriteView extends JComponent {
         this.mood = mood == null ? CompanionMood.IDLE : mood;
     }
 
+    int appearanceToken() {
+        return frameFor(motion).ordinal();
+    }
+
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();

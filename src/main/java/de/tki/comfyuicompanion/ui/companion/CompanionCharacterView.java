@@ -2,7 +2,6 @@ package de.tki.comfyuicompanion.ui.companion;
 
 import de.tki.comfyuicompanion.service.companion.CompanionMood;
 
-import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 import javax.swing.Timer;
 import java.awt.BasicStroke;
@@ -12,7 +11,6 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -21,15 +19,15 @@ import java.util.Map;
  */
 public class CompanionCharacterView extends JComponent {
 
-    private final Map<CompanionMood, BufferedImage> frames = loadFrames();
-    private final BufferedImage blink;
+    private final Map<CompanionMood, BufferedImage> frames = new EnumMap<>(CompanionMood.class);
+    private BufferedImage blink;
+    private boolean framesReady;
     private CompanionMood mood = CompanionMood.IDLE;
     private double phase = 0;
     private int blinkTicks = 0;
     private final Timer timer;
 
     public CompanionCharacterView() {
-        blink = knockout(read("/companion/pixel-full-blink.jpg"));
         timer = new Timer(140, e -> tick());
         timer.setRepeats(true);
         setOpaque(false);
@@ -41,13 +39,19 @@ public class CompanionCharacterView extends JComponent {
     }
 
     public void setAnimationRunning(boolean running) {
-        if (running) {
+        if (running && isVisible()) {
             if (!timer.isRunning()) {
                 timer.start();
             }
         } else {
             timer.stop();
         }
+    }
+
+    @Override
+    public void setVisible(boolean visible) {
+        super.setVisible(visible);
+        setAnimationRunning(visible && isDisplayable());
     }
 
     @Override
@@ -74,6 +78,7 @@ public class CompanionCharacterView extends JComponent {
 
     @Override
     protected void paintComponent(Graphics g) {
+        ensureFrames();
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
@@ -119,34 +124,22 @@ public class CompanionCharacterView extends JComponent {
         g2.fillRoundRect(cx + 16, cy + 16, 8, 70, 4, 4);
     }
 
-    private static Map<CompanionMood, BufferedImage> loadFrames() {
-        Map<CompanionMood, BufferedImage> loaded = new EnumMap<>(CompanionMood.class);
-        put(loaded, CompanionMood.IDLE, "/companion/pixel-full-idle.jpg");
-        put(loaded, CompanionMood.HAPPY, "/companion/pixel-full-idle.jpg");
-        put(loaded, CompanionMood.THINKING, "/companion/pixel-full-think.jpg");
-        put(loaded, CompanionMood.WARNING, "/companion/pixel-full-point.jpg");
-        return loaded;
-    }
-
-    private static void put(Map<CompanionMood, BufferedImage> target, CompanionMood mood, String resource) {
-        BufferedImage image = knockout(read(resource));
-        if (image != null) {
-            target.put(mood, image);
+    private void ensureFrames() {
+        if (framesReady) {
+            return;
         }
+        framesReady = true;
+        blink = MiraSprites.prepared("/companion/pixel-full-blink.jpg");
+        put(CompanionMood.IDLE, "/companion/pixel-full-idle.jpg");
+        put(CompanionMood.HAPPY, "/companion/pixel-full-idle.jpg");
+        put(CompanionMood.THINKING, "/companion/pixel-full-think.jpg");
+        put(CompanionMood.WARNING, "/companion/pixel-full-point.jpg");
     }
 
-    private static BufferedImage knockout(BufferedImage image) {
-        return image == null ? null : MiraSprites.knockOutMagenta(image);
-    }
-
-    private static BufferedImage read(String resource) {
-        try (var in = CompanionCharacterView.class.getResourceAsStream(resource)) {
-            if (in == null) {
-                return null;
-            }
-            return ImageIO.read(in);
-        } catch (IOException ex) {
-            return null;
+    private void put(CompanionMood mood, String resource) {
+        BufferedImage image = MiraSprites.prepared(resource);
+        if (image != null) {
+            frames.put(mood, image);
         }
     }
 }

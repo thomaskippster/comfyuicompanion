@@ -113,7 +113,7 @@ public class ComfyInstallationScanner {
         int modelCount = 0;
         if (configService != null && configService.getModelsPath() != null && !configService.getModelsPath().isBlank()) {
             modelCount = de.tki.comfyuicompanion.ui.dialog.FirstRunSetupDialog.countModelFiles(
-                    Paths.get(configService.getModelsPath()));
+                    Paths.get(configService.getModelsPath()), 1);
         }
 
         if (installed) {

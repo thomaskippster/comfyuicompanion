@@ -43,6 +43,8 @@ public class AnimeCompanionPanel extends JPanel {
         void onSideChanged(boolean left);
 
         void onShowAll();
+
+        void onTalk();
     }
 
     private final Listener listener;
@@ -74,7 +76,7 @@ public class AnimeCompanionPanel extends JPanel {
 
         JLabel name = new JLabel("Pixel");
         name.setFont(new Font("SansSerif", Font.BOLD, 18));
-        JLabel role = new JLabel("Technischer Begleiter");
+        JLabel role = new JLabel("Technical companion");
         role.setFont(new Font("SansSerif", Font.PLAIN, 12));
         JButton hide = new JButton("Aus");
         hide.setName("companionHide");
@@ -124,6 +126,15 @@ public class AnimeCompanionPanel extends JPanel {
         buttons.add(actionButton);
         buttons.add(Box.createHorizontalStrut(8));
         buttons.add(laterButton);
+        JButton talkButton = new JButton("Talk");
+        talkButton.setName("companionTalk");
+        talkButton.addActionListener(e -> {
+            if (listener != null) {
+                listener.onTalk();
+            }
+        });
+        buttons.add(Box.createHorizontalStrut(8));
+        buttons.add(talkButton);
         JButton allButton = new JButton("Alle Vorschläge");
         allButton.setName("companionAll");
         allButton.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
@@ -212,10 +223,14 @@ public class AnimeCompanionPanel extends JPanel {
         repaint();
     }
 
+    public void presentSpeech(String heading, String line) {
+        present(new CompanionHint("voice", CompanionMood.HAPPY, heading, line, "", CompanionAction.NONE, true), 0);
+    }
+
     public void presentIdle() {
         current = null;
-        title.setText("Alles ruhig");
-        fullMessage = "Ich bleibe am Rand und schaue ab und zu nach Installation, Bridge und Modellen.";
+        title.setText("Pixel");
+        fullMessage = "I'm here. Hover over me, or press Talk and speak English.";
         shownChars = fullMessage.length();
         message.setText(fullMessage);
         message.setPreferredSize(new Dimension(overlayMode ? 210 : 230, overlayMode ? 54 : 78));

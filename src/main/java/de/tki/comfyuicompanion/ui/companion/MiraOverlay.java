@@ -1,7 +1,11 @@
 package de.tki.comfyuicompanion.ui.companion;
 
 import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.MouseInfo;
+import java.awt.Point;
+import java.awt.PointerInfo;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -109,6 +113,7 @@ public class MiraOverlay extends JComponent {
             }
         }
         motion.tick(reduceMotion, talking, freeze);
+        noticePointer();
         var hint = bubble.currentHint();
         sprite.setMood(hint == null ? de.tki.comfyuicompanion.service.companion.CompanionMood.IDLE : hint.mood());
         bubble.revealTick(reduceMotion || freeze || !animations);
@@ -157,6 +162,7 @@ public class MiraOverlay extends JComponent {
         int along = (int) (travel * (1.0 - motion.walkPosition()));
         int x = onLeft ? margin + (walkAlongBottom ? (int) (motion.walkPosition() * travel) : 0)
                 : width - spriteW - margin - along;
+        x += motion.leanPixels();
         int lift = (int) (motion.lift() * Math.min(56, spriteH / 6.0));
         int y = height - spriteH - 8 - lift - motion.bobPixels();
         sprite.setBounds(x, y, spriteW, spriteH);
@@ -167,6 +173,27 @@ public class MiraOverlay extends JComponent {
         int bubbleY = Math.max(8, y + spriteH / 5);
         bubble.setBounds(bubbleX, bubbleY, bubbleW, bubbleH);
         bubbleBounds.setBounds(bubble.getBounds());
+    }
+
+    private void noticePointer() {
+        if (!windowActive || paused) {
+            return;
+        }
+        try {
+            PointerInfo info = MouseInfo.getPointerInfo();
+            if (info == null || spriteBounds.isEmpty()) {
+                return;
+            }
+            Point pointer = new Point(info.getLocation());
+            SwingUtilities.convertPointFromScreen(pointer, this);
+            int centerX = spriteBounds.x + spriteBounds.width / 2;
+            int centerY = spriteBounds.y + spriteBounds.height / 2;
+            int dx = pointer.x - centerX;
+            int dy = pointer.y - centerY;
+            motion.noticeCursor(dx, dx * dx + dy * dy < 260 * 260);
+        } catch (RuntimeException ignored) {
+            // Headless test runs have no pointer.
+        }
     }
 
     @Override

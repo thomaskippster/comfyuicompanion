@@ -95,12 +95,12 @@ class AnimeCompanionAdvisorTest {
         assertEquals(CompanionBridgeState.CURRENT, local.bridgeState());
         assertEquals(List.of("Wan2_2-TI2V-5B-FastWanFullAttn_bf16", "umt5_xxl_fp8_e4m3fn_scaled"), local.missingVideoModels());
         assertTrue(local.missingCustomNodes().contains("Frame Interpolation"));
-        assertEquals(List.of("Civitai", "ElevenLabs"), local.missingApiKeyProviders());
+        assertEquals(List.of("ElevenLabs"), local.missingApiKeyProviders());
 
         Files.writeString(comfy.resolve("custom_nodes/comfyuicompanion/web/downloader.js"), "fetch('/old')");
         CompanionSnapshot outdated = probe.inspect(facts(comfy, models, "http://127.0.0.1:8188", false, "ComfyUI Qwen-TTS", true));
         assertEquals(CompanionBridgeState.OUTDATED, outdated.bridgeState());
-        assertEquals(List.of("Civitai"), outdated.missingApiKeyProviders());
+        assertEquals(List.of(), outdated.missingApiKeyProviders());
         assertTrue(outdated.missingVideoModels().isEmpty());
     }
 

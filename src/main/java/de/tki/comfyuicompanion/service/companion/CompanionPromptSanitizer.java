@@ -18,6 +18,13 @@ public final class CompanionPromptSanitizer {
             Keine Aufzählungen und kein Markdown.
             """;
 
+    static final String VOICE_PROMPT = """
+            You are Pixel, a retro CRT monitor robot in Companion for ComfyUI.
+            Reply in natural spoken English, in one or two short sentences.
+            You are talking out loud, so do not use lists or markdown.
+            Never mention keys, tokens, passwords, or file paths.
+            """;
+
     private static final Pattern SECRET = Pattern.compile(
             "(?i)(\\bhf_[A-Za-z0-9]{8,}|\\bsk-[A-Za-z0-9]{8,}|\\bghp_[A-Za-z0-9]{8,}|github_pat_|bearer\\s+\\S+|\\bapi[_ -]?key\\s*[:=]|\\btoken\\s*[:=])");
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9._+-]{1,80}");

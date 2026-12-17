@@ -58,6 +58,27 @@ class CompanionRankingTest {
     }
 
     @Test
+    void idleSetupDoesNotLeadWithKeysOrNormalRam() {
+        SetupSnapshot idle = SetupSnapshot.builder()
+                .comfyInstalled(true)
+                .settingsConfigured(true)
+                .comfyUrlExplicit(true)
+                .comfyUrlLoopback(true)
+                .comfyEndpoint("127.0.0.1:8188")
+                .comfyReachable(false)
+                .bridgeState(CompanionBridgeState.CURRENT)
+                .gitAvailable(true)
+                .huggingFaceTokenPresent(false)
+                .ramGb(16)
+                .missingApiKeyProviders(List.of())
+                .build();
+        List<RankedHint> ranked = new AnimeCompanionAdvisor().rank(idle, null, new CompanionSnoozeStore(), 0);
+        assertTrue(ranked.stream().noneMatch(item -> "huggingface-missing".equals(item.hint().id())));
+        assertTrue(ranked.stream().noneMatch(item -> "hw-low-ram".equals(item.hint().id())));
+        assertTrue(ranked.stream().noneMatch(item -> "api-keys-missing".equals(item.hint().id())));
+    }
+
+    @Test
     void freshInstallLeadsWithComfyUi() {
         assertEquals("comfy-missing", top(CompanionProfiles.freshInstall()).hint().id());
     }

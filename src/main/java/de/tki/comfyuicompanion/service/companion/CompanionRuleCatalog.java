@@ -164,7 +164,7 @@ public final class CompanionRuleCatalog {
                         "Weniger als 8 GB frei. Große Gewichte würde ich jetzt nicht laden, sonst bricht der Download mittendrin ab.",
                         "Speicher prüfen", CompanionAction.OPEN_STORAGE)));
         rules.add(rule("hw-low-ram", "Hardware", score(3, 3, 4, 4),
-                s -> s.ramGb != null && s.ramGb > 0 && s.ramGb <= 16,
+                s -> s.ramGb != null && s.ramGb > 0 && s.ramGb < 12,
                 new HintText(CompanionMood.THINKING, "Arbeitsspeicher knapp",
                         "Mit 16 GB RAM oder weniger Offloading und kleinere Batches. Sonst lagert das System und alles wird zäh.",
                         "Dashboard", CompanionAction.OPEN_DASHBOARD)));
@@ -273,7 +273,7 @@ public final class CompanionRuleCatalog {
                         "Mit 16 GB ist der Video Architect der vorgesehene Weg für FastWan. Er ist gerade ausgeschaltet.",
                         "Einstellungen öffnen", CompanionAction.OPEN_SETTINGS)));
         rules.add(rule("enable-workflow-hub", "Workflow", score(2, 3, 3, 4),
-                s -> Boolean.FALSE.equals(s.workflowHubEnabled),
+                s -> Boolean.FALSE.equals(s.workflowHubEnabled) && s.comfyReachable,
                 new HintText(CompanionMood.HAPPY, "Workflow Hub aus",
                         "Blueprints und der Vault liegen im Workflow Hub. Dort finde ich Vorlagen, ohne einen Prompt neu zu tippen.",
                         "Einstellungen öffnen", CompanionAction.OPEN_SETTINGS)));
@@ -326,7 +326,7 @@ public final class CompanionRuleCatalog {
 
     private static void settings(List<Rule> rules) {
         rules.add(rule("huggingface-missing", "Einstellungen", score(3, 4, 4, 5),
-                s -> !s.huggingFaceTokenPresent,
+                s -> !s.huggingFaceTokenPresent && !s.missingVideoModels.isEmpty(),
                 new HintText(CompanionMood.THINKING, "Hugging Face fehlt",
                         "Ohne Hugging-Face-Token bleiben gegatete Modelle zu. Den Token lege ich nur in den Tresor, nie in einen Prompt.",
                         "Token eintragen", CompanionAction.OPEN_API_KEYS)));
@@ -336,7 +336,7 @@ public final class CompanionRuleCatalog {
                         "Für einen gewählten Anbieter ist noch kein Schlüssel hinterlegt.",
                         "Schlüssel öffnen", CompanionAction.OPEN_API_KEYS)));
         rules.add(rule("vault-missing", "Einstellungen", score(3, 3, 4, 4),
-                s -> Boolean.FALSE.equals(s.vaultPresent),
+                s -> Boolean.FALSE.equals(s.vaultPresent) && s.comfyReachable,
                 new HintText(CompanionMood.THINKING, "Tresor fehlt",
                         "Der verschlüsselte Tresor hält Schlüssel und Bridge-Token. Ohne ihn liegen Zugangsdaten nur lose herum.",
                         "Einstellungen öffnen", CompanionAction.OPEN_SETTINGS)));

@@ -19,6 +19,8 @@ public final class MiraMotion {
     private int flickerTicks;
     private int flickerCooldown = 16;
     private int salt;
+    private int lean;
+    private boolean cursorNear;
 
     public void tick(boolean reduceMotion, boolean talking, boolean paused) {
         if (paused) {
@@ -99,6 +101,18 @@ public final class MiraMotion {
 
     public double squashY() {
         return 1.0;
+    }
+
+    public void noticeCursor(int deltaX, boolean near) {
+        lean = Math.max(-16, Math.min(16, deltaX / 10));
+        if (near && !cursorNear && pose == Pose.IDLE && cooldown <= 0) {
+            waveOnce();
+        }
+        cursorNear = near;
+    }
+
+    public int leanPixels() {
+        return lean;
     }
 
     public int bobPixels() {

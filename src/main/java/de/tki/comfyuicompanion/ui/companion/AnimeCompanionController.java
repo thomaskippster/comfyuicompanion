@@ -14,6 +14,8 @@ import de.tki.comfyuicompanion.service.companion.CompanionLearning;
 import de.tki.comfyuicompanion.service.companion.SetupSnapshot;
 import de.tki.comfyuicompanion.service.companion.CompanionSnoozeStore;
 import de.tki.comfyuicompanion.service.companion.LocalCompanionLlm;
+import de.tki.comfyuicompanion.service.companion.PixelConversation;
+import de.tki.comfyuicompanion.service.companion.PixelVoice;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
 import de.tki.comfyuicompanion.service.impl.LocalGemmaService;
 import org.json.JSONObject;
@@ -46,6 +48,8 @@ public final class AnimeCompanionController {
     private final AnimeCompanionAdvisor advisor = new AnimeCompanionAdvisor();
     private final AnimeCompanionImprover improver = new AnimeCompanionImprover();
     private final CompanionLanguageModel languageModel;
+    private final PixelVoice voice = new PixelVoice();
+    private final PixelConversation conversation = new PixelConversation();
     private final CompanionActionRouter router = new CompanionActionRouter();
     private final CompanionActionRouter.Targets targets;
     private final CompanionSnoozeStore snooze = new CompanionSnoozeStore();
@@ -65,6 +69,8 @@ public final class AnimeCompanionController {
     private volatile Integer lastRamGb;
     private volatile Boolean lastCpuOnly;
     private volatile boolean rendering;
+    private volatile boolean greeted;
+    private volatile boolean listening;
     private volatile java.util.function.BooleanSupplier comfyLaunchAttempted = () -> false;
     private long gitCheckedAt;
     private boolean gitAvailable = true;
@@ -125,6 +131,11 @@ public final class AnimeCompanionController {
             @Override
             public void onShowAll() {
                 showAll();
+            }
+
+            @Override
+            public void onTalk() {
+                talk();
             }
         });
         this.overlay = new MiraOverlay(panel);
@@ -202,6 +213,7 @@ public final class AnimeCompanionController {
 
     public void stop() {
         scheduler.shutdownNow();
+        voice.close();
         overlay.setAnimationRunning(false);
         panel.setAnimationRunning(false);
     }
@@ -266,14 +278,54 @@ public final class AnimeCompanionController {
     }
 
     private void publish() {
-        if (!overlay.isVisible()) {
+        if (!overlay.isVisible() || listening) {
             return;
         }
-        if (!ranked.isEmpty()) {
-            panel.present(ranked.get(0).hint(), Math.max(0, ranked.size() - 1));
+        RankedHint shown = volunteer();
+        if (shown != null) {
+            panel.present(shown.hint(), Math.max(0, ranked.size() - 1));
+            return;
+        }
+        if (panel.currentHint() != null && "voice".equals(panel.currentHint().id())) {
+            return;
+        }
+        if (!greeted) {
+            greeted = true;
+            panel.presentSpeech("Pixel", "Hey. I'm Pixel. Hover over me, or press Talk and speak English.");
+            overlay.motion().waveOnce();
+            voice.speak("Hey. I'm Pixel.");
             return;
         }
         panel.presentIdle();
+    }
+
+    private RankedHint volunteer() {
+        boolean comfyUp = latest != null && latest.comfyReachable();
+        for (RankedHint hint : ranked) {
+            boolean blocker = "Blocker".equals(hint.category());
+            if (comfyUp && hint.score() >= 80) {
+                return hint;
+            }
+            if (!comfyUp && blocker && hint.score() >= 400) {
+                return hint;
+            }
+        }
+        return null;
+    }
+
+    private void talk() {
+        if (listening) {
+            return;
+        }
+        listening = true;
+        panel.presentSpeech("Listening", "Go ahead. I'm listening in English.");
+        overlay.motion().waveOnce();
+        voice.listen(6, heard -> {
+            listening = false;
+            String reply = conversation.reply(heard, ranked, languageModel, !rendering);
+            panel.presentSpeech("Pixel", reply);
+            voice.speak(reply);
+        });
     }
 
     private void showAll() {

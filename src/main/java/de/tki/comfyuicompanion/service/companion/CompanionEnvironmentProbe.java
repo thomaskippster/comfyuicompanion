@@ -62,9 +62,6 @@ public final class CompanionEnvironmentProbe {
             missingNodes = missingNodes(safe.comfyPath());
         }
         List<String> missingKeys = new ArrayList<>();
-        if (!safe.civitaiKeyPresent()) {
-            missingKeys.add("Civitai");
-        }
         String tts = safe.ttsProvider() == null ? "" : safe.ttsProvider().toLowerCase(Locale.ROOT);
         if (tts.contains("eleven") && !safe.elevenLabsKeyPresent()) {
             missingKeys.add("ElevenLabs");

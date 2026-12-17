@@ -7,7 +7,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 
 /**
- * Click-through layer. Only Fenn and the speech bubble receive the pointer.
+ * Click-through layer. Only Pixel and the speech bubble receive the pointer.
  */
 public class MiraOverlay extends JComponent {
 
@@ -109,6 +109,8 @@ public class MiraOverlay extends JComponent {
             }
         }
         motion.tick(reduceMotion, talking, freeze);
+        var hint = bubble.currentHint();
+        sprite.setMood(hint == null ? de.tki.comfyuicompanion.service.companion.CompanionMood.IDLE : hint.mood());
         bubble.revealTick(reduceMotion || freeze || !animations);
         layoutParts();
         repaintMoved(previous, spriteBounds);
@@ -156,7 +158,7 @@ public class MiraOverlay extends JComponent {
         int x = onLeft ? margin + (walkAlongBottom ? (int) (motion.walkPosition() * travel) : 0)
                 : width - spriteW - margin - along;
         int lift = (int) (motion.lift() * Math.min(56, spriteH / 6.0));
-        int y = height - spriteH - 8 - lift;
+        int y = height - spriteH - 8 - lift - motion.bobPixels();
         sprite.setBounds(x, y, spriteW, spriteH);
         spriteBounds.setBounds(sprite.getBounds());
         int bubbleW = Math.min(300, Math.max(220, (int) (width * 0.2)));

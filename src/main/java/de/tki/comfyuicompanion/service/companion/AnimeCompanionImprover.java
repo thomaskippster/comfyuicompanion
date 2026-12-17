@@ -18,7 +18,7 @@ public final class AnimeCompanionImprover {
                     return new CompanionHint(
                             "improve-llm",
                             CompanionMood.HAPPY,
-                            "Fenn schlägt vor",
+                            "Pixel schlägt vor",
                             cleaned,
                             "",
                             CompanionAction.NONE,
@@ -44,7 +44,7 @@ public final class AnimeCompanionImprover {
         return new CompanionHint(
                 "improve-rules",
                 CompanionMood.THINKING,
-                "Fenn wartet mit",
+                "Pixel wartet mit",
                 "Sobald die Grundlagen stehen, schaue ich mir Prompt und Einstellungen an. Bis dahin ist ein erreichbares ComfyUI auf 127.0.0.1:8188 der größte Hebel.",
                 "",
                 CompanionAction.NONE,
@@ -55,7 +55,7 @@ public final class AnimeCompanionImprover {
         return new CompanionHint(
                 "improve-rules",
                 CompanionMood.HAPPY,
-                "Fenn schlägt vor",
+                "Pixel schlägt vor",
                 message,
                 "",
                 CompanionAction.NONE,

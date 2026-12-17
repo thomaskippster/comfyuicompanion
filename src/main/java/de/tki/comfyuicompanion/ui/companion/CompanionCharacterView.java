@@ -1,7 +1,6 @@
 package de.tki.comfyuicompanion.ui.companion;
 
 import de.tki.comfyuicompanion.service.companion.CompanionMood;
-import de.tki.comfyuicompanion.ui.theme.CreativeStudioPalette;
 
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
@@ -11,7 +10,6 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -19,7 +17,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Fenn, drawn if the full-body frames are missing. The overlay uses {@code fenn-full-*.jpg}.
+ * Pixel, drawn if the full-body frames are missing. The overlay uses {@code pixel-full-*.jpg}.
  */
 public class CompanionCharacterView extends JComponent {
 
@@ -31,7 +29,7 @@ public class CompanionCharacterView extends JComponent {
     private final Timer timer;
 
     public CompanionCharacterView() {
-        blink = read("/companion/fenn-full-talk.jpg");
+        blink = knockout(read("/companion/pixel-full-blink.jpg"));
         timer = new Timer(140, e -> tick());
         timer.setRepeats(true);
         setOpaque(false);
@@ -109,32 +107,36 @@ public class CompanionCharacterView extends JComponent {
     private void paintPlaceholder(Graphics2D g2) {
         int cx = getWidth() / 2;
         int cy = getHeight() / 2 - 10;
-        g2.setColor(CreativeStudioPalette.ACCENT_PURPLE);
-        g2.fill(new Ellipse2D.Double(cx - 46, cy - 58, 92, 78));
-        g2.setColor(new Color(0xF3C7B0));
-        g2.fill(new Ellipse2D.Double(cx - 32, cy - 40, 64, 70));
-        g2.setColor(CreativeStudioPalette.DARK_TEAL);
-        g2.fillOval(cx - 34, cy - 18, 14, 28);
-        g2.setColor(new Color(0xC9C9D1));
-        g2.fillRoundRect(cx - 28, cy + 28, 56, 16, 12, 12);
-        g2.setColor(new Color(0xC4B5FD));
-        g2.fillRoundRect(cx - 40, cy + 48, 80, 70, 24, 24);
+        g2.setColor(new Color(0xE4D7C3));
+        g2.fillRoundRect(cx - 48, cy - 70, 96, 78, 16, 16);
+        g2.setColor(new Color(0x10140F));
+        g2.fillRoundRect(cx - 36, cy - 58, 72, 48, 8, 8);
+        g2.setColor(new Color(0x3DDC97));
+        g2.fillRect(cx - 14, cy - 44, 8, 8);
+        g2.fillRect(cx + 6, cy - 44, 8, 8);
+        g2.setColor(new Color(0x5C6570));
+        g2.fillRoundRect(cx - 10, cy + 16, 8, 70, 4, 4);
+        g2.fillRoundRect(cx + 16, cy + 16, 8, 70, 4, 4);
     }
 
     private static Map<CompanionMood, BufferedImage> loadFrames() {
         Map<CompanionMood, BufferedImage> loaded = new EnumMap<>(CompanionMood.class);
-        put(loaded, CompanionMood.IDLE, "/companion/fenn-full-idle.jpg");
-        put(loaded, CompanionMood.HAPPY, "/companion/fenn-full-hop.jpg");
-        put(loaded, CompanionMood.THINKING, "/companion/fenn-full-point.jpg");
-        put(loaded, CompanionMood.WARNING, "/companion/fenn-full-talk.jpg");
+        put(loaded, CompanionMood.IDLE, "/companion/pixel-full-idle.jpg");
+        put(loaded, CompanionMood.HAPPY, "/companion/pixel-full-idle.jpg");
+        put(loaded, CompanionMood.THINKING, "/companion/pixel-full-think.jpg");
+        put(loaded, CompanionMood.WARNING, "/companion/pixel-full-point.jpg");
         return loaded;
     }
 
     private static void put(Map<CompanionMood, BufferedImage> target, CompanionMood mood, String resource) {
-        BufferedImage image = read(resource);
+        BufferedImage image = knockout(read(resource));
         if (image != null) {
             target.put(mood, image);
         }
+    }
+
+    private static BufferedImage knockout(BufferedImage image) {
+        return image == null ? null : MiraSprites.knockOutMagenta(image);
     }
 
     private static BufferedImage read(String resource) {

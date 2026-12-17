@@ -25,7 +25,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 
 /**
- * Side card for Fenn: German speech bubble and a one-click action.
+ * Side card for Pixel: German speech bubble and a one-click action.
  */
 public class AnimeCompanionPanel extends JPanel {
 
@@ -72,9 +72,9 @@ public class AnimeCompanionPanel extends JPanel {
         setLayout(new BorderLayout(0, 10));
         setBorder(BorderFactory.createEmptyBorder(14, 12, 14, 12));
 
-        JLabel name = new JLabel("Fenn");
+        JLabel name = new JLabel("Pixel");
         name.setFont(new Font("SansSerif", Font.BOLD, 18));
-        JLabel role = new JLabel("Cartoon-Begleiter");
+        JLabel role = new JLabel("Technischer Begleiter");
         role.setFont(new Font("SansSerif", Font.PLAIN, 12));
         JButton hide = new JButton("Aus");
         hide.setName("companionHide");

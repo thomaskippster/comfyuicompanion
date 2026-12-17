@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 public final class CompanionPromptSanitizer {
 
     static final String SYSTEM_PROMPT = """
-            Du bist Fenn, der Cartoon-Hase in Companion for ComfyUI.
+            Du bist Pixel, der Retro-Monitor in Companion for ComfyUI.
             Antworte auf Deutsch in höchstens zwei kurzen Sätzen.
             Schlage eine konkrete Verbesserung für Workflow, Prompt oder Einstellungen vor.
             Nenne keine Schlüssel, Tokens, Passwörter oder Dateipfade.

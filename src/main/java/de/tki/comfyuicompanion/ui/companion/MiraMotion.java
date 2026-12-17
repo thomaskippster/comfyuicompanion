@@ -16,6 +16,8 @@ public final class MiraMotion {
     private int walkDir = 1;
     private int blinkTicks;
     private int blinkCooldown = 40;
+    private int flickerTicks;
+    private int flickerCooldown = 16;
     private int salt;
 
     public void tick(boolean reduceMotion, boolean talking, boolean paused) {
@@ -92,32 +94,26 @@ public final class MiraMotion {
     }
 
     public double squashX() {
-        double lift = lift();
-        if (pose == Pose.JUMP || pose == Pose.HOP) {
-            return lift > 0.2 ? 0.94 : 1.06;
-        }
-        if (pose == Pose.IDLE) {
-            return 1.0 + Math.sin(poseTicks / 14.0) * 0.012;
-        }
-        if (pose == Pose.TALK) {
-            return 1.0 + Math.sin(poseTicks / 3.0) * 0.02;
-        }
         return 1.0;
     }
 
     public double squashY() {
-        double sx = squashX();
-        if (pose == Pose.IDLE) {
-            return 1.0 + Math.sin(poseTicks / 14.0) * 0.015;
+        return 1.0;
+    }
+
+    public int bobPixels() {
+        if (pose != Pose.WALK) {
+            return 0;
         }
-        if (pose == Pose.TALK) {
-            return 1.0 + Math.sin(poseTicks / 3.0) * 0.045;
-        }
-        return 1.0 / sx;
+        return (int) Math.round(Math.abs(Math.sin(poseTicks * 0.7)) * 6);
     }
 
     public boolean blinking() {
         return blinkTicks > 0 && pose != Pose.TALK && pose != Pose.JUMP;
+    }
+
+    public boolean flickering() {
+        return flickerTicks > 0 && blinkTicks == 0 && pose != Pose.JUMP && pose != Pose.HOP;
     }
 
     public boolean mouthOpen() {
@@ -133,6 +129,15 @@ public final class MiraMotion {
         if (blinkCooldown <= 0 && pose == Pose.IDLE) {
             blinkTicks = 3;
             blinkCooldown = 70 + (salt++ % 20);
+        }
+        if (flickerTicks > 0) {
+            flickerTicks--;
+            return;
+        }
+        flickerCooldown--;
+        if (flickerCooldown <= 0 && pose == Pose.IDLE && blinkTicks == 0) {
+            flickerTicks = 2;
+            flickerCooldown = 20 + (salt % 12);
         }
     }
 

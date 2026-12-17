@@ -51,7 +51,7 @@ class MiraMotionTest {
         BufferedImage idle = sprites.image(MiraSprites.Frame.IDLE);
         assertEquals(0, idle.getRGB(0, 0) >>> 24, "corner stays transparent");
         MiraSprites.Frame[] order = {
-                MiraSprites.Frame.IDLE, MiraSprites.Frame.BLINK,
+                MiraSprites.Frame.IDLE, MiraSprites.Frame.BLINK, MiraSprites.Frame.FLICKER, MiraSprites.Frame.THINK,
                 MiraSprites.Frame.WALK_A, MiraSprites.Frame.WALK_C, MiraSprites.Frame.WALK_B,
                 MiraSprites.Frame.HOP, MiraSprites.Frame.JUMP,
                 MiraSprites.Frame.WAVE, MiraSprites.Frame.TALK
@@ -73,6 +73,14 @@ class MiraMotionTest {
         g.dispose();
         Path dir = Path.of("target", "companion-preview");
         Files.createDirectories(dir);
-        ImageIO.write(sheet, "png", dir.resolve("fenn-pose-sheet.png").toFile());
+        ImageIO.write(sheet, "png", dir.resolve("pixel-pose-sheet.png").toFile());
+        int head = Math.max(1, idle.getHeight() * 58 / 100);
+        BufferedImage close = new BufferedImage(idle.getWidth(), head, BufferedImage.TYPE_INT_RGB);
+        Graphics2D cg = close.createGraphics();
+        cg.setColor(new Color(0xF6F3FF));
+        cg.fillRect(0, 0, close.getWidth(), close.getHeight());
+        cg.drawImage(idle, 0, 0, null);
+        cg.dispose();
+        ImageIO.write(close, "png", dir.resolve("pixel-closeup.png").toFile());
     }
 }

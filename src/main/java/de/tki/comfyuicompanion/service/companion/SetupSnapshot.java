@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Facts Fenn may rank on. Null means "not measured", and rules must not treat that as a problem.
+ * Facts Pixel may rank on. Null means "not measured", and rules must not treat that as a problem.
  * Paths and secret values are never stored here.
  */
 public final class SetupSnapshot {

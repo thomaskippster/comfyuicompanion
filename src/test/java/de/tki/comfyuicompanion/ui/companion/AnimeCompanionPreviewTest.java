@@ -57,7 +57,7 @@ class AnimeCompanionPreviewTest {
             companion.present(new CompanionHint(
                     "improve-rules",
                     CompanionMood.HAPPY,
-                    "Fenn schlägt vor",
+                    "Pixel schlägt vor",
                     "Für 16 GB VRAM lasse ich FastWan bei 832×480 starten, danach RealESRGAN x2 und RIFE.",
                     "",
                     CompanionAction.NONE,

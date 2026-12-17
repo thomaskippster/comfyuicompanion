@@ -68,8 +68,8 @@ public class Wan21ImageToVideoStrategy implements IVideoModelStrategy {
     @Override
     public de.tki.comfyuicompanion.domain.VideoPresetConfig getDefaultPreset(boolean isLowVram) {
         return new de.tki.comfyuicompanion.domain.VideoPresetConfig(
-                DISPLAY_NAME, 720, 1280, 20, 3.5, 127, ID,
-                "Detected Preset: Wan 2.1 Vertical Reels/TikTok (720x1280 | 20 Steps)"
+                DISPLAY_NAME, 720, 1280, 20, 5.0, 127, ID,
+                "Wan 2.1 image-to-video · 720×1280 · 20 steps · CFG 5.0"
         );
     }
 

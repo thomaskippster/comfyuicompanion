@@ -99,12 +99,21 @@ public final class MiraMotion {
         if (pose == Pose.IDLE) {
             return 1.0 + Math.sin(poseTicks / 14.0) * 0.012;
         }
+        if (pose == Pose.TALK) {
+            return 1.0 + Math.sin(poseTicks / 3.0) * 0.02;
+        }
         return 1.0;
     }
 
     public double squashY() {
         double sx = squashX();
-        return pose == Pose.IDLE ? 1.0 + Math.sin(poseTicks / 14.0) * 0.015 : 1.0 / sx;
+        if (pose == Pose.IDLE) {
+            return 1.0 + Math.sin(poseTicks / 14.0) * 0.015;
+        }
+        if (pose == Pose.TALK) {
+            return 1.0 + Math.sin(poseTicks / 3.0) * 0.045;
+        }
+        return 1.0 / sx;
     }
 
     public boolean blinking() {

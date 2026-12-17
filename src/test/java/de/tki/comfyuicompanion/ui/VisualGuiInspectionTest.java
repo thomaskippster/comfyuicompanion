@@ -650,12 +650,13 @@ public class VisualGuiInspectionTest {
     private void renderScreenshot(Component comp, File destination) {
         try {
             BufferedImage image = new BufferedImage(comp.getWidth(), comp.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g2d = image.createGraphics();
-            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            comp.printAll(g2d);
-            g2d.dispose();
-
+            SwingUtilities.invokeAndWait(() -> {
+                Graphics2D g2d = image.createGraphics();
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                comp.printAll(g2d);
+                g2d.dispose();
+            });
             destination.getParentFile().mkdirs();
             ImageIO.write(image, "png", destination);
         } catch (Exception ex) {

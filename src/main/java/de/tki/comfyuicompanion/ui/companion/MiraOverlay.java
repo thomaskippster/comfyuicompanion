@@ -7,7 +7,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 
 /**
- * Click-through layer. Only Mira and her bubble receive the pointer.
+ * Click-through layer. Only Fenn and the speech bubble receive the pointer.
  */
 public class MiraOverlay extends JComponent {
 
@@ -91,7 +91,15 @@ public class MiraOverlay extends JComponent {
     }
 
     public void tick() {
+        if (!isShowing()) {
+            return;
+        }
         boolean freeze = paused || !windowActive || !animations;
+        if (freeze && !bubble.isTalking()) {
+            return;
+        }
+        Rectangle previous = new Rectangle(spriteBounds);
+        Rectangle previousBubble = new Rectangle(bubbleBounds);
         boolean talking = bubble.isTalking() && animations && !reduceMotion && !freeze;
         if (talking) {
             String id = bubble.currentHint() == null ? "" : bubble.currentHint().id();
@@ -103,7 +111,17 @@ public class MiraOverlay extends JComponent {
         motion.tick(reduceMotion, talking, freeze);
         bubble.revealTick(reduceMotion || freeze || !animations);
         layoutParts();
-        repaint();
+        repaintMoved(previous, spriteBounds);
+        repaintMoved(previousBubble, bubbleBounds);
+        sprite.repaint();
+        bubble.repaint();
+    }
+
+    private void repaintMoved(Rectangle before, Rectangle after) {
+        if (!before.equals(after)) {
+            repaint(before);
+            repaint(after);
+        }
     }
 
     @Override

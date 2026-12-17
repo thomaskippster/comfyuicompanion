@@ -18,7 +18,7 @@ public final class AnimeCompanionImprover {
                     return new CompanionHint(
                             "improve-llm",
                             CompanionMood.HAPPY,
-                            "Mira schlägt vor",
+                            "Fenn schlägt vor",
                             cleaned,
                             "",
                             CompanionAction.NONE,
@@ -44,7 +44,7 @@ public final class AnimeCompanionImprover {
         return new CompanionHint(
                 "improve-rules",
                 CompanionMood.THINKING,
-                "Mira wartet mit",
+                "Fenn wartet mit",
                 "Sobald die Grundlagen stehen, schaue ich mir Prompt und Einstellungen an. Bis dahin ist ein erreichbares ComfyUI auf 127.0.0.1:8188 der größte Hebel.",
                 "",
                 CompanionAction.NONE,
@@ -55,7 +55,7 @@ public final class AnimeCompanionImprover {
         return new CompanionHint(
                 "improve-rules",
                 CompanionMood.HAPPY,
-                "Mira schlägt vor",
+                "Fenn schlägt vor",
                 message,
                 "",
                 CompanionAction.NONE,

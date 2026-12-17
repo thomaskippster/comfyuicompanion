@@ -63,7 +63,8 @@ public class MiraSpriteView extends JComponent {
     private MiraSprites.Frame frameFor(MiraMotion motion) {
         return switch (motion.pose()) {
             case WALK -> ((int) (motion.walkPosition() * 4) % 2 == 0) ? MiraSprites.Frame.WALK_A : MiraSprites.Frame.WALK_B;
-            case HOP, JUMP -> MiraSprites.Frame.JUMP;
+            case HOP -> MiraSprites.Frame.HOP;
+            case JUMP -> MiraSprites.Frame.JUMP;
             case WAVE -> MiraSprites.Frame.WAVE;
             case TALK -> motion.mouthOpen() ? MiraSprites.Frame.TALK : MiraSprites.Frame.IDLE;
             case IDLE -> MiraSprites.Frame.IDLE;
@@ -82,9 +83,16 @@ public class MiraSpriteView extends JComponent {
         g2.drawLine(cx, hip, cx + 14 - (int) (step * 10), feet);
         g2.setColor(new Color(0xC4B5FD));
         g2.fillRoundRect(cx - 28, shoulder - 10, 56, hip - shoulder + 16, 18, 18);
-        g2.setColor(new Color(0x6D28D9));
+        g2.setColor(new Color(0xF6E7D4));
         g2.fillOval(cx - 22, shoulder - 58, 44, 48);
+        double ear = motion.pose() == MiraMotion.Pose.TALK ? Math.sin(motion.mouthOpen() ? 0.4 : 0) : 0;
+        g2.setColor(new Color(0xF6E7D4));
+        g2.fillOval(cx - 18, shoulder - 92 - (int) (ear * 6), 12, 36);
+        g2.fillOval(cx + 6, shoulder - 92 - (int) (ear * 6), 12, 36);
+        g2.setColor(new Color(0x6D28D9));
+        g2.fillOval(cx - 15, shoulder - 84 - (int) (ear * 6), 6, 20);
+        g2.fillOval(cx + 9, shoulder - 84 - (int) (ear * 6), 6, 20);
         g2.setColor(new Color(0x14B8A6));
-        g2.fillOval(cx - 20, shoulder - 40, 10, 18);
+        g2.fillOval(cx - 4, shoulder - 62, 8, 8);
     }
 }

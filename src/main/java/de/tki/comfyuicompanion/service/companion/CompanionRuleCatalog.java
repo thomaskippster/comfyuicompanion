@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Every suggestion Mira can rank. Conditions read only a {@link SetupSnapshot}.
+ * Every suggestion Fenn can rank. Conditions read only a {@link SetupSnapshot}.
  */
 public final class CompanionRuleCatalog {
 

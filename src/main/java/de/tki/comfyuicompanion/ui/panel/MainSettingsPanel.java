@@ -215,10 +215,10 @@ public class MainSettingsPanel {
             }
         });
 
-        companionCheck = new JCheckBox("Anime Companion anzeigen");
+        companionCheck = new JCheckBox("Fenn anzeigen");
         companionCheck.setFont(checkFont);
         companionCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
-        companionCheck.setToolTipText("Mira bleibt am Rand sichtbar und weist auf fehlende Einrichtung hin.");
+        companionCheck.setToolTipText("Fenn bleibt am Rand sichtbar und weist auf fehlende Einrichtung hin.");
         companionCheck.addActionListener(e -> {
             boolean enabled = companionCheck.isSelected();
             configService.setAnimeCompanionEnabled(enabled);
@@ -227,19 +227,19 @@ public class MainSettingsPanel {
             }
         });
 
-        JCheckBox companionMotionCheck = new JCheckBox("Mira animieren");
+        JCheckBox companionMotionCheck = new JCheckBox("Fenn animieren");
         companionMotionCheck.setFont(checkFont);
         companionMotionCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
         companionMotionCheck.setSelected(configService.isAnimeCompanionAnimations());
         companionMotionCheck.addActionListener(e -> configService.setAnimeCompanionAnimations(companionMotionCheck.isSelected()));
 
-        JCheckBox companionReduceCheck = new JCheckBox("Mira: weniger Bewegung");
+        JCheckBox companionReduceCheck = new JCheckBox("Fenn: weniger Bewegung");
         companionReduceCheck.setFont(checkFont);
         companionReduceCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
         companionReduceCheck.setSelected(configService.isAnimeCompanionReduceMotion());
         companionReduceCheck.addActionListener(e -> configService.setAnimeCompanionReduceMotion(companionReduceCheck.isSelected()));
 
-        JCheckBox companionWalkCheck = new JCheckBox("Mira läuft am unteren Rand");
+        JCheckBox companionWalkCheck = new JCheckBox("Fenn läuft am unteren Rand");
         companionWalkCheck.setFont(checkFont);
         companionWalkCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
         companionWalkCheck.setSelected(configService.isAnimeCompanionWalkAlongBottom());

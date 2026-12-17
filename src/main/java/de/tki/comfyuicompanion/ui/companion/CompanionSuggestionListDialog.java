@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Ranked suggestion list. The first row is the one Mira is already saying.
+ * Ranked suggestion list. The first row is the one Fenn is already saying.
  */
 public class CompanionSuggestionListDialog extends JDialog {
 

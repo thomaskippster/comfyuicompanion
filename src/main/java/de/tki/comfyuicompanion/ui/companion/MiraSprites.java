@@ -12,12 +12,13 @@ import java.util.Map;
 public final class MiraSprites {
 
     public enum Frame {
-        IDLE("/companion/mira-full-idle.jpg"),
-        WALK_A("/companion/mira-full-walk-a.jpg"),
-        WALK_B("/companion/mira-full-walk-b.jpg"),
-        JUMP("/companion/mira-full-jump.jpg"),
-        WAVE("/companion/mira-full-wave.jpg"),
-        TALK("/companion/mira-full-talk.jpg");
+        IDLE("/companion/fenn-full-idle.jpg"),
+        WALK_A("/companion/fenn-full-walk-a.jpg"),
+        WALK_B("/companion/fenn-full-walk-b.jpg"),
+        HOP("/companion/fenn-full-hop.jpg"),
+        JUMP("/companion/fenn-full-jump.jpg"),
+        WAVE("/companion/fenn-full-point.jpg"),
+        TALK("/companion/fenn-full-talk.jpg");
 
         final String resource;
 

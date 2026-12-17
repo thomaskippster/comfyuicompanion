@@ -19,8 +19,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 /**
- * Mira portrait with a slow breath and an occasional blink. Frames live in
- * {@code /companion/mira-*.jpg}; a flat drawing stands in when a frame is missing.
+ * Fenn, drawn if the full-body frames are missing. The overlay uses {@code fenn-full-*.jpg}.
  */
 public class CompanionCharacterView extends JComponent {
 
@@ -32,7 +31,7 @@ public class CompanionCharacterView extends JComponent {
     private final Timer timer;
 
     public CompanionCharacterView() {
-        blink = read("/companion/mira-blink.jpg");
+        blink = read("/companion/fenn-full-talk.jpg");
         timer = new Timer(140, e -> tick());
         timer.setRepeats(true);
         setOpaque(false);
@@ -124,10 +123,10 @@ public class CompanionCharacterView extends JComponent {
 
     private static Map<CompanionMood, BufferedImage> loadFrames() {
         Map<CompanionMood, BufferedImage> loaded = new EnumMap<>(CompanionMood.class);
-        put(loaded, CompanionMood.IDLE, "/companion/mira-idle.jpg");
-        put(loaded, CompanionMood.HAPPY, "/companion/mira-happy.jpg");
-        put(loaded, CompanionMood.THINKING, "/companion/mira-thinking.jpg");
-        put(loaded, CompanionMood.WARNING, "/companion/mira-warning.jpg");
+        put(loaded, CompanionMood.IDLE, "/companion/fenn-full-idle.jpg");
+        put(loaded, CompanionMood.HAPPY, "/companion/fenn-full-hop.jpg");
+        put(loaded, CompanionMood.THINKING, "/companion/fenn-full-point.jpg");
+        put(loaded, CompanionMood.WARNING, "/companion/fenn-full-talk.jpg");
         return loaded;
     }
 

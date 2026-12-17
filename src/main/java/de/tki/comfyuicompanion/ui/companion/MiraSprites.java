@@ -1,11 +1,23 @@
 package de.tki.comfyuicompanion.ui.companion;
 
 import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.util.ArrayDeque;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Full-body frames with the magenta backdrop removed. Missing files fall back to a drawn puppet.
@@ -32,15 +44,59 @@ public final class MiraSprites {
         }
     }
 
+    private static final int MAX_LONG_EDGE = 640;
+    private static final int BACKGROUND_DISTANCE = 78;
+    private static final int BACKGROUND_DISTANCE_SQ = BACKGROUND_DISTANCE * BACKGROUND_DISTANCE;
+    private static final ConcurrentHashMap<String, BufferedImage> PREPARED = new ConcurrentHashMap<>();
+
     private final Map<Frame, BufferedImage> frames = new EnumMap<>(Frame.class);
 
     public MiraSprites() {
-        for (Frame frame : Frame.values()) {
-            BufferedImage image = read(frame.resource);
-            if (image != null) {
-                frames.put(frame, knockOutMagenta(image));
+        Frame[] values = Frame.values();
+        BufferedImage[] loaded = new BufferedImage[values.length];
+        int threads = Math.max(1, Math.min(values.length, Runtime.getRuntime().availableProcessors()));
+        ExecutorService pool = Executors.newFixedThreadPool(threads, runnable -> {
+            Thread thread = new Thread(runnable, "pixel-sprites");
+            thread.setDaemon(true);
+            return thread;
+        });
+        try {
+            List<Future<?>> jobs = new ArrayList<>();
+            for (int i = 0; i < values.length; i++) {
+                int index = i;
+                jobs.add(pool.submit(() -> loaded[index] = prepared(values[index].resource)));
+            }
+            for (Future<?> job : jobs) {
+                job.get();
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException ignored) {
+            // A missing frame stays null and that pose falls back to the drawn puppet.
+        } finally {
+            pool.shutdownNow();
+        }
+        for (int i = 0; i < values.length; i++) {
+            if (loaded[i] != null) {
+                frames.put(values[i], loaded[i]);
             }
         }
+    }
+
+    /**
+     * Shared, display-sized frame. The overlay and the side portrait ask for the same files.
+     */
+    static BufferedImage prepared(String resource) {
+        BufferedImage cached = PREPARED.get(resource);
+        if (cached != null) {
+            return cached;
+        }
+        BufferedImage created = prepare(resource);
+        if (created == null) {
+            return null;
+        }
+        BufferedImage raced = PREPARED.putIfAbsent(resource, created);
+        return raced != null ? raced : created;
     }
 
     public BufferedImage image(Frame frame) {
@@ -58,19 +114,19 @@ public final class MiraSprites {
         int[] pixels = source.getRGB(0, 0, width, height, null, 0, width);
         int background = averageCorner(pixels, width, height);
         boolean[] removed = new boolean[pixels.length];
-        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        IntQueue queue = new IntQueue(pixels.length);
         for (int x = 0; x < width; x++) {
-            offer(queue, removed, pixels, background, x, width);
-            offer(queue, removed, pixels, background, (height - 1) * width + x, width);
+            offer(queue, removed, pixels, background, x);
+            offer(queue, removed, pixels, background, (height - 1) * width + x);
         }
         for (int y = 0; y < height; y++) {
-            offer(queue, removed, pixels, background, y * width, width);
-            offer(queue, removed, pixels, background, y * width + width - 1, width);
+            offer(queue, removed, pixels, background, y * width);
+            offer(queue, removed, pixels, background, y * width + width - 1);
         }
         int[] dx = {1, -1, 0, 0};
         int[] dy = {0, 0, 1, -1};
         while (!queue.isEmpty()) {
-            int index = queue.removeFirst();
+            int index = queue.remove();
             int x = index % width;
             int y = index / width;
             for (int dir = 0; dir < 4; dir++) {
@@ -79,11 +135,11 @@ public final class MiraSprites {
                 if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
                     continue;
                 }
-                offer(queue, removed, pixels, background, ny * width + nx, width);
+                offer(queue, removed, pixels, background, ny * width + nx);
             }
         }
         for (int i = 0; i < pixels.length; i++) {
-            if (!removed[i] && (distance(pixels[i], background) <= 78 || magentaFamily(pixels[i]))) {
+            if (!removed[i] && (distanceSq(pixels[i], background) <= BACKGROUND_DISTANCE_SQ || magentaFamily(pixels[i]))) {
                 removed[i] = true;
             }
         }
@@ -128,17 +184,18 @@ public final class MiraSprites {
         int best = -1;
         int bestSize = 0;
         boolean[] seen = new boolean[removed.length];
-        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        IntQueue queue = new IntQueue(removed.length);
         for (int i = 0; i < removed.length; i++) {
             if (removed[i] || seen[i]) {
                 continue;
             }
             int size = 0;
             int seed = i;
+            queue.clear();
             queue.add(i);
             seen[i] = true;
             while (!queue.isEmpty()) {
-                int index = queue.removeFirst();
+                int index = queue.remove();
                 size++;
                 int x = index % width;
                 int y = index / width;
@@ -164,10 +221,11 @@ public final class MiraSprites {
             return;
         }
         boolean[] keep = new boolean[removed.length];
+        queue.clear();
         queue.add(best);
         keep[best] = true;
         while (!queue.isEmpty()) {
-            int index = queue.removeFirst();
+            int index = queue.remove();
             int x = index % width;
             int y = index / width;
             if (x + 1 < width) {
@@ -190,29 +248,29 @@ public final class MiraSprites {
         }
     }
 
-    private static void visit(ArrayDeque<Integer> queue, boolean[] seen, boolean[] removed, int index) {
+    private static void visit(IntQueue queue, boolean[] seen, boolean[] removed, int index) {
         if (!seen[index] && !removed[index]) {
             seen[index] = true;
-            queue.addLast(index);
+            queue.add(index);
         }
     }
 
-    private static void hold(ArrayDeque<Integer> queue, boolean[] keep, boolean[] removed, int index) {
+    private static void hold(IntQueue queue, boolean[] keep, boolean[] removed, int index) {
         if (!keep[index] && !removed[index]) {
             keep[index] = true;
-            queue.addLast(index);
+            queue.add(index);
         }
     }
 
-    private static void offer(ArrayDeque<Integer> queue, boolean[] removed, int[] pixels, int background, int index, int width) {
+    private static void offer(IntQueue queue, boolean[] removed, int[] pixels, int background, int index) {
         if (index < 0 || index >= pixels.length || removed[index]) {
             return;
         }
-        if (distance(pixels[index], background) > 78) {
+        if (distanceSq(pixels[index], background) > BACKGROUND_DISTANCE_SQ) {
             return;
         }
         removed[index] = true;
-        queue.addLast(index);
+        queue.add(index);
     }
 
     private static int fringeAlpha(boolean[] removed, int index, int width, int height, int pixel, int background) {
@@ -230,11 +288,12 @@ public final class MiraSprites {
         if (!touches) {
             return 255;
         }
-        int distance = distance(pixel, background);
-        if (distance >= 78) {
+        int distanceSq = distanceSq(pixel, background);
+        if (distanceSq >= BACKGROUND_DISTANCE_SQ) {
             return 255;
         }
-        return Math.max(0, Math.min(255, (distance * 255) / 78));
+        int distance = (int) Math.sqrt(distanceSq);
+        return Math.max(0, Math.min(255, (distance * 255) / BACKGROUND_DISTANCE));
     }
 
     private static int averageCorner(int[] pixels, int width, int height) {
@@ -262,21 +321,121 @@ public final class MiraSprites {
         return green < 150 && red > green + 40 && blue > green + 25 && red > 80 && blue > 45;
     }
 
-    private static int distance(int left, int right) {
+    private static int distanceSq(int left, int right) {
         int dr = ((left >> 16) & 0xFF) - ((right >> 16) & 0xFF);
         int dg = ((left >> 8) & 0xFF) - ((right >> 8) & 0xFF);
         int db = (left & 0xFF) - (right & 0xFF);
-        return (int) Math.sqrt(dr * dr + dg * dg + db * db);
+        return dr * dr + dg * dg + db * db;
+    }
+
+    private static BufferedImage prepare(String resource) {
+        BufferedImage stored = readCache(resource);
+        if (stored != null) {
+            return stored;
+        }
+        BufferedImage source = read(resource);
+        if (source == null) {
+            return null;
+        }
+        BufferedImage keyed = knockOutMagenta(fit(source, MAX_LONG_EDGE));
+        writeCache(resource, keyed);
+        return keyed;
+    }
+
+    private static BufferedImage fit(BufferedImage source, int maxLongEdge) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int longest = Math.max(width, height);
+        if (longest <= maxLongEdge) {
+            return source;
+        }
+        double scale = maxLongEdge / (double) longest;
+        int targetW = Math.max(1, (int) Math.round(width * scale));
+        int targetH = Math.max(1, (int) Math.round(height * scale));
+        BufferedImage scaled = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = scaled.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(source, 0, 0, targetW, targetH, null);
+        g.dispose();
+        return scaled;
+    }
+
+    private static Path cacheFile(String resource) {
+        String name = resource.substring(resource.lastIndexOf('/') + 1);
+        int dot = name.lastIndexOf('.');
+        String stem = dot > 0 ? name.substring(0, dot) : name;
+        return Path.of(System.getProperty("user.home"), ".comfyuicompanion", "cache", "pixel-sprites-v1", stem + ".png");
+    }
+
+    private static BufferedImage readCache(String resource) {
+        try {
+            Path file = cacheFile(resource);
+            if (!Files.isRegularFile(file)) {
+                return null;
+            }
+            return ImageIO.read(file.toFile());
+        } catch (IOException ex) {
+            return null;
+        }
+    }
+
+    private static void writeCache(String resource, BufferedImage image) {
+        Path file = cacheFile(resource);
+        Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            Files.createDirectories(file.getParent());
+            if (!ImageIO.write(image, "png", temporary.toFile())) {
+                return;
+            }
+            try {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException ex) {
+                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException ignored) {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException ignoredToo) {
+                // The next launch simply rebuilds the frame.
+            }
+        }
     }
 
     private static BufferedImage read(String resource) {
-        try (var in = MiraSprites.class.getResourceAsStream(resource)) {
+        try (InputStream in = MiraSprites.class.getResourceAsStream(resource)) {
             if (in == null) {
                 return null;
             }
             return ImageIO.read(in);
         } catch (IOException ex) {
             return null;
+        }
+    }
+
+    private static final class IntQueue {
+        private final int[] data;
+        private int head;
+        private int tail;
+
+        IntQueue(int capacity) {
+            data = new int[capacity];
+        }
+
+        void add(int value) {
+            data[tail++] = value;
+        }
+
+        int remove() {
+            return data[head++];
+        }
+
+        boolean isEmpty() {
+            return head == tail;
+        }
+
+        void clear() {
+            head = 0;
+            tail = 0;
         }
     }
 }

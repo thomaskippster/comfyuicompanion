@@ -50,6 +50,8 @@ class MiraMotionTest {
         assertTrue(sprites.hasFrames());
         BufferedImage idle = sprites.image(MiraSprites.Frame.IDLE);
         assertEquals(0, idle.getRGB(0, 0) >>> 24, "corner stays transparent");
+        assertTrue(Math.max(idle.getWidth(), idle.getHeight()) <= 640);
+        assertSame(idle, new MiraSprites().image(MiraSprites.Frame.IDLE));
         MiraSprites.Frame[] order = {
                 MiraSprites.Frame.IDLE, MiraSprites.Frame.BLINK, MiraSprites.Frame.FLICKER, MiraSprites.Frame.THINK,
                 MiraSprites.Frame.WALK_A, MiraSprites.Frame.WALK_C, MiraSprites.Frame.WALK_B,

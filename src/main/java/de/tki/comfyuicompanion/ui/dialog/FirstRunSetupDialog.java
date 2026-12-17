@@ -9,16 +9,20 @@ import org.slf4j.LoggerFactory;
 import javax.swing.*;
 import java.awt.*;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.FileVisitOption;
+import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.stream.Stream;
-
 /**
  * Guided First-Run Setup Wizard assisting users with ComfyUI verification,
  * automatic model directory discovery, and initial workflow downloads.
@@ -301,16 +305,44 @@ public class FirstRunSetupDialog extends JDialog {
      * @return number of detected model files
      */
     public static int countModelFiles(Path modelsDir) {
-        if (modelsDir == null || !Files.exists(modelsDir) || !Files.isDirectory(modelsDir)) {
+        return countModelFiles(modelsDir, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Counts model weights up to {@code maxCount}. Startup only needs to know whether any file exists,
+     * so the walk stops at the first match instead of reading the whole library.
+     */
+    public static int countModelFiles(Path modelsDir, int maxCount) {
+        if (modelsDir == null || maxCount <= 0 || !Files.isDirectory(modelsDir)) {
             return 0;
         }
-        try (Stream<Path> walk = Files.walk(modelsDir, 3)) {
-            return (int) walk.filter(Files::isRegularFile).filter(p -> {
-                String n = p.getFileName().toString().toLowerCase(Locale.ROOT);
-                return n.endsWith(".safetensors") || n.endsWith(".ckpt") || n.endsWith(".sft") || n.endsWith(".gguf");
-            }).count();
-        } catch (Exception e) {
-            return 0;
+        int[] count = {0};
+        try {
+            Files.walkFileTree(modelsDir, EnumSet.noneOf(FileVisitOption.class), 3, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
+                    if (!attrs.isRegularFile()) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                    String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+                    if (name.endsWith(".safetensors") || name.endsWith(".ckpt")
+                            || name.endsWith(".sft") || name.endsWith(".gguf")) {
+                        count[0]++;
+                        if (count[0] >= maxCount) {
+                            return FileVisitResult.TERMINATE;
+                        }
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override
+                public FileVisitResult visitFileFailed(Path file, IOException exc) {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        } catch (IOException e) {
+            return count[0];
         }
+        return count[0];
     }
 }

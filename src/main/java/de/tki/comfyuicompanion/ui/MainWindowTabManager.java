@@ -5,6 +5,7 @@ import de.tki.comfyuicompanion.ui.icons.AppIcon;
 import de.tki.comfyuicompanion.ui.icons.SvgIconFactory;
 
 import java.awt.Component;
+import java.awt.event.KeyEvent;
 
 /**
  * Manages tab visibility and tab ordering within the main application window
@@ -29,31 +30,38 @@ public final class MainWindowTabManager {
         Component selectedComp = uiComponents.mainTabs.getSelectedComponent();
         uiComponents.mainTabs.removeAll();
 
-        if (uiComponents.dashboardPanel != null) {
-            uiComponents.mainTabs.addTab("Dashboard", SvgIconFactory.get(AppIcon.DASHBOARD, 16), uiComponents.dashboardPanel);
+        addTab(uiComponents.mainTabs, "Dashboard", SvgIconFactory.get(AppIcon.DASHBOARD, 16), uiComponents.dashboardPanel);
+        addTab(uiComponents.mainTabs, "Download Manager", SvgIconFactory.get(AppIcon.DOWNLOAD_MANAGER, 16), uiComponents.downloadManagerPanel);
+        addTab(uiComponents.mainTabs, "Output Gallery", SvgIconFactory.get(AppIcon.GALLERY, 16), uiComponents.galleryPanel);
+        if (configService.isBlueprintGalleryEnabled()) {
+            addTab(uiComponents.mainTabs, "Workflow Hub", SvgIconFactory.get(AppIcon.BLUEPRINT_GALLERY, 16), uiComponents.blueprintGalleryWrapper);
         }
-        if (uiComponents.downloadManagerPanel != null) {
-            uiComponents.mainTabs.addTab("Download Manager", SvgIconFactory.get(AppIcon.DOWNLOAD_MANAGER, 16), uiComponents.downloadManagerPanel);
+        if (configService.isPromptLabEnabled()) {
+            addTab(uiComponents.mainTabs, "Image Lab", SvgIconFactory.get(AppIcon.IMAGE_LAB, 16), uiComponents.promptLabPanel);
         }
-        if (uiComponents.galleryPanel != null) {
-            uiComponents.mainTabs.addTab("Output Gallery", SvgIconFactory.get(AppIcon.GALLERY, 16), uiComponents.galleryPanel);
+        if (configService.isVideoArchitectEnabled()) {
+            addTab(uiComponents.mainTabs, "Video Architect (Beta)", SvgIconFactory.get(AppIcon.VIDEO_ARCHITECT, 16), uiComponents.videoArchitectWrapper);
         }
-        if (configService.isBlueprintGalleryEnabled() && uiComponents.blueprintGalleryWrapper != null) {
-            uiComponents.mainTabs.addTab("Workflow Hub", SvgIconFactory.get(AppIcon.BLUEPRINT_GALLERY, 16), uiComponents.blueprintGalleryWrapper);
-        }
-        if (configService.isPromptLabEnabled() && uiComponents.promptLabPanel != null) {
-            uiComponents.mainTabs.addTab("Image Lab", SvgIconFactory.get(AppIcon.IMAGE_LAB, 16), uiComponents.promptLabPanel);
-        }
-        if (configService.isVideoArchitectEnabled() && uiComponents.videoArchitectWrapper != null) {
-            uiComponents.mainTabs.addTab("Video Architect (Beta)", SvgIconFactory.get(AppIcon.VIDEO_ARCHITECT, 16), uiComponents.videoArchitectWrapper);
-        }
-        if (uiComponents.settingsPanel != null) {
-            uiComponents.mainTabs.addTab("Settings", SvgIconFactory.get(AppIcon.SETTINGS, 16), uiComponents.settingsPanel);
-        }
+        addTab(uiComponents.mainTabs, "Settings", SvgIconFactory.get(AppIcon.SETTINGS, 16), uiComponents.settingsPanel);
 
         if (selectedComp != null) {
             int index = uiComponents.mainTabs.indexOfComponent(selectedComp);
             uiComponents.mainTabs.setSelectedIndex(index != -1 ? index : 0);
+        }
+    }
+
+    private static void addTab(javax.swing.JTabbedPane tabs, String title, javax.swing.Icon icon, Component component) {
+        if (tabs == null || component == null) {
+            return;
+        }
+        int index = tabs.getTabCount();
+        int shortcut = index + 1;
+        String tip = shortcut <= 9
+                ? title + "  (Alt+" + shortcut + ")"
+                : title;
+        tabs.addTab(title, icon, component, tip);
+        if (shortcut <= 9) {
+            tabs.setMnemonicAt(index, KeyEvent.VK_1 + index);
         }
     }
 }

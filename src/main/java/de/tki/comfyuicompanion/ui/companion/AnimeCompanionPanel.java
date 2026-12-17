@@ -350,9 +350,13 @@ public class AnimeCompanionPanel extends JPanel {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         boolean dark = ThemeManager.isDarkMode();
         g2.setColor(CreativeStudioPalette.card(dark));
-        g2.fillRoundRect(4, 4, getWidth() - 8, getHeight() - 8, CreativeStudioPalette.ARC, CreativeStudioPalette.ARC);
+        int arc = de.tki.comfyuicompanion.ui.theme.DesignTokens.RADIUS_CARD;
+        g2.setColor(new java.awt.Color(0, 0, 0, dark ? 70 : 30));
+        g2.fillRoundRect(6, 8, getWidth() - 12, getHeight() - 12, arc, arc);
+        g2.setColor(CreativeStudioPalette.card(dark));
+        g2.fillRoundRect(4, 4, getWidth() - 10, getHeight() - 12, arc, arc);
         g2.setColor(CreativeStudioPalette.border(dark));
-        g2.drawRoundRect(4, 4, getWidth() - 9, getHeight() - 9, CreativeStudioPalette.ARC, CreativeStudioPalette.ARC);
+        g2.drawRoundRect(4, 4, getWidth() - 11, getHeight() - 13, arc, arc);
         g2.dispose();
         super.paintComponent(g);
     }

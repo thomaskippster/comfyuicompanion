@@ -143,7 +143,7 @@ public class MainWindowBuilder {
         
         main.setTitle("Companion for ComfyUI");
         main.setSize(1450, 950);
-        main.setMinimumSize(new Dimension(1200, 800));
+        main.setMinimumSize(new Dimension(1080, 720));
         main.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         main.getRootPane().putClientProperty("flatlaf.useWindowDecorations", true);
 
@@ -161,9 +161,12 @@ public class MainWindowBuilder {
 
         components.mainTabs = new JTabbedPane();
         components.mainTabs.setOpaque(true);
-        components.mainTabs.putClientProperty("JTabbedPane.tabHeight", 40);
+        components.mainTabs.putClientProperty("JTabbedPane.tabHeight", de.tki.comfyuicompanion.ui.theme.DesignTokens.TAB_HEIGHT);
         components.mainTabs.putClientProperty("JTabbedPane.showTabSeparators", false);
         components.mainTabs.putClientProperty("JTabbedPane.tabSelectionHeight", 3);
+        components.mainTabs.putClientProperty("JTabbedPane.tabAreaAlignment", "leading");
+        components.mainTabs.putClientProperty("JTabbedPane.scrollButtonsPolicy", "asNeeded");
+        components.mainTabs.putClientProperty("JTabbedPane.tabsPopupPolicy", "asNeeded");
 
         // Dashboard
         components.dashboardPanelCoordinator = new MainDashboardPanel(main, configService, profileManager,
@@ -346,6 +349,7 @@ public class MainWindowBuilder {
 
             FlatLaf.updateUI();
             SwingUtilities.updateComponentTreeUI(main);
+            UiKit.polish(main);
         } catch (Exception e) {
             logger.error("Theme setup failed: " + e.getMessage());
         }

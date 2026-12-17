@@ -38,7 +38,11 @@ public class StandardDialog extends JDialog {
      */
     public JPanel createContentPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+        panel.setBorder(BorderFactory.createEmptyBorder(
+                de.tki.comfyuicompanion.ui.theme.DesignTokens.SPACE_5,
+                de.tki.comfyuicompanion.ui.theme.DesignTokens.SPACE_5,
+                de.tki.comfyuicompanion.ui.theme.DesignTokens.SPACE_5,
+                de.tki.comfyuicompanion.ui.theme.DesignTokens.SPACE_5));
         return panel;
     }
 }

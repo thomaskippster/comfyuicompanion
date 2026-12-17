@@ -75,8 +75,8 @@ public class MainHeaderBar extends JPanel {
         }
 
         setOpaque(true);
-        setPreferredSize(new Dimension(0, 68));
-        setBorder(BorderFactory.createEmptyBorder(12, 22, 12, 22));
+        setPreferredSize(new Dimension(0, 72));
+        setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
 
         buildHeader(parentFrame);
         startTimer();
@@ -94,7 +94,7 @@ public class MainHeaderBar extends JPanel {
             globalStatusIndicator.setForeground(ThemeManager.getTextSecondaryColor());
         }
         if (headerBlueprintLabel != null) {
-            headerBlueprintLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
+            headerBlueprintLabel.setForeground(CreativeStudioPalette.accentLink(ThemeManager.isDarkMode()));
         }
         repaint();
     }
@@ -123,11 +123,11 @@ public class MainHeaderBar extends JPanel {
             @Override
             public void updateUI() {
                 super.updateUI();
-                setForeground(CreativeStudioPalette.ACCENT_PURPLE);
+                setForeground(CreativeStudioPalette.accentLink(ThemeManager.isDarkMode()));
             }
         };
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
-        titleLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
+        titleLabel.setFont(new Font("SansSerif", Font.BOLD, (int) de.tki.comfyuicompanion.ui.theme.DesignTokens.TYPE_TITLE));
+        titleLabel.setForeground(CreativeStudioPalette.accentLink(ThemeManager.isDarkMode()));
 
         JLabel tagline = new JLabel("|  Unified AI Model Manager & Image Lab") {
             @Override
@@ -153,7 +153,7 @@ public class MainHeaderBar extends JPanel {
 
         headerBlueprintLabel = new JLabel("Blueprints: 0%", SvgIconFactory.get(AppIcon.REFRESH, 14), SwingConstants.LEFT);
         headerBlueprintLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
-        headerBlueprintLabel.setForeground(CreativeStudioPalette.ACCENT_PURPLE);
+        headerBlueprintLabel.setForeground(CreativeStudioPalette.accentLink(ThemeManager.isDarkMode()));
 
         headerBlueprintBar = new JProgressBar(0, 100);
         headerBlueprintBar.setPreferredSize(new Dimension(65, 6));

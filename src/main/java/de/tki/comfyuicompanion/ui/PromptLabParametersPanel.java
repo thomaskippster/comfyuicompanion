@@ -5,6 +5,7 @@ import de.tki.comfyuicompanion.domain.image.ImageResolutionRegistry;
 
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -134,12 +135,29 @@ public class PromptLabParametersPanel extends JPanel {
         promptWidthSpinner.addChangeListener(dimensionListener);
         promptHeightSpinner.addChangeListener(dimensionListener);
 
-        // Sampler Parameters
+        JCheckBox fineTune = new JCheckBox("Fine tune");
+        fineTune.setToolTipText("Steps, CFG, denoise, sampler, and scheduler. The selected preset already fills these in.");
+        fineTune.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        fineTune.setMnemonic(java.awt.event.KeyEvent.VK_F);
+        add(fineTune);
+        add(Box.createVerticalStrut(6));
+
+        JPanel samplerBlock = new JPanel();
+        samplerBlock.setLayout(new BoxLayout(samplerBlock, BoxLayout.Y_AXIS));
+        samplerBlock.setOpaque(false);
+        samplerBlock.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        samplerBlock.setVisible(false);
+        fineTune.addActionListener(e -> {
+            samplerBlock.setVisible(fineTune.isSelected());
+            revalidate();
+            repaint();
+        });
+
         JLabel lblSampler = new JLabel("Generation & Sampling Parameters");
         lblSampler.putClientProperty("FlatLaf.styleClass", "h4");
         lblSampler.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
-        add(lblSampler);
-        add(Box.createVerticalStrut(5));
+        samplerBlock.add(lblSampler);
+        samplerBlock.add(Box.createVerticalStrut(5));
 
         JPanel samplerRow1 = new JPanel(new GridLayout(1, 3, 8, 0));
         samplerRow1.setOpaque(false);
@@ -176,8 +194,8 @@ public class PromptLabParametersPanel extends JPanel {
         samplerRow1.add(stepsPanel);
         samplerRow1.add(cfgPanel);
         samplerRow1.add(denoisePanel);
-        add(samplerRow1);
-        add(Box.createVerticalStrut(8));
+        samplerBlock.add(samplerRow1);
+        samplerBlock.add(Box.createVerticalStrut(8));
 
         JPanel samplerRow2 = new JPanel(new GridLayout(1, 2, 8, 0));
         samplerRow2.setOpaque(false);
@@ -207,7 +225,8 @@ public class PromptLabParametersPanel extends JPanel {
 
         samplerRow2.add(samplerNamePanel);
         samplerRow2.add(schedulerPanel);
-        add(samplerRow2);
+        samplerBlock.add(samplerRow2);
+        add(samplerBlock);
         add(Box.createVerticalGlue());
     }
 

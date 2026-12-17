@@ -1,5 +1,7 @@
 package de.tki.comfyuicompanion.ui;
 
+import de.tki.comfyuicompanion.ui.theme.DesignTokens;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -9,7 +11,7 @@ import java.awt.*;
  */
 public class CardPanel extends JPanel {
 
-    private int cornerRadius = 18;
+    private int cornerRadius = DesignTokens.RADIUS_CARD;
 
     /**
      * Constructs a new CardPanel with default padding and registers it
@@ -18,7 +20,8 @@ public class CardPanel extends JPanel {
     public CardPanel() {
         setOpaque(false);
         // Add default padding for card content
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        setBorder(BorderFactory.createEmptyBorder(
+                DesignTokens.SPACE_4, DesignTokens.SPACE_4, DesignTokens.SPACE_4, DesignTokens.SPACE_4));
     }
 
     /**
@@ -46,14 +49,18 @@ public class CardPanel extends JPanel {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // 1. Draw Card Background
-        g2.setColor(ThemeManager.getCardBackgroundColor());
-        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, cornerRadius, cornerRadius);
+        int w = getWidth();
+        int h = getHeight();
+        boolean dark = ThemeManager.isDarkMode();
+        g2.setColor(new Color(0, 0, 0, dark ? 72 : 28));
+        g2.fillRoundRect(2, 4, w - 4, h - 6, cornerRadius, cornerRadius);
 
-        // 2. Draw subtle translucent border
+        g2.setColor(ThemeManager.getCardBackgroundColor());
+        g2.fillRoundRect(0, 0, w - 1, h - 4, cornerRadius, cornerRadius);
+
         g2.setColor(ThemeManager.getBorderColor());
         g2.setStroke(new BasicStroke(1.0f));
-        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, cornerRadius, cornerRadius);
+        g2.drawRoundRect(0, 0, w - 2, h - 5, cornerRadius, cornerRadius);
 
         g2.dispose();
         super.paintComponent(g);

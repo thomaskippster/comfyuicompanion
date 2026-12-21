@@ -1,6 +1,13 @@
 package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.service.impl.ConfigService;
+import de.tki.comfyuicompanion.service.pipeline.production.ConceptOutline;
+import de.tki.comfyuicompanion.service.pipeline.production.ModelRoutingAdvisor;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionChoices;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionEnvironment;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionPipelinePreset;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionPreflight;
+import de.tki.comfyuicompanion.service.pipeline.production.ReferencePacingGuide;
 import de.tki.comfyuicompanion.service.pipeline.strategy.VideoModelStrategyRegistry;
 import de.tki.comfyuicompanion.service.pipeline.strategy.Wan22VideoStrategy;
 import de.tki.comfyuicompanion.ui.CardPanel;
@@ -37,6 +44,8 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Window;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.io.File;
 import java.util.function.Consumer;
 
@@ -58,6 +67,13 @@ public class VideoArchitectConfigPanel extends CardPanel {
     private JLabel videoPresetLabel;
     private JLabel recipeLabel;
     private JCheckBox fineTuneBox;
+    private JComboBox<ProductionPipelinePreset> productionCombo;
+    private JCheckBox resumeRunBox;
+    private JLabel preflightLabel;
+    private JTextField referenceClipField;
+    private JButton referenceBrowse;
+    private JTextArea conceptPreview;
+    private JPanel reviewDrawer;
     private JTextArea promptSubjectField;
     private JTextField actorAnchorField;
     private JButton btnSuggestSubject;
@@ -211,7 +227,40 @@ public class VideoArchitectConfigPanel extends CardPanel {
         quickPresetRow.add(btnQuickTikTok);
         quickPresetRow.add(btnQuickCinema);
         add(quickPresetRow);
-        add(Box.createVerticalStrut(14));
+        add(Box.createVerticalStrut(12));
+
+        JLabel productionLabel = new JLabel("Production");
+        productionLabel.putClientProperty("FlatLaf.styleClass", "h4");
+        productionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(productionLabel);
+        add(Box.createVerticalStrut(4));
+
+        productionCombo = new JComboBox<>(ProductionPipelinePreset.values());
+        productionCombo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        productionCombo.setSelectedItem(ProductionPipelinePreset.CINEMATIC);
+        productionCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        productionCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        productionCombo.setToolTipText("Sets pacing, scene roles, narration and music mix, and the preflight estimate.");
+        productionCombo.addActionListener(e -> {
+            refreshPreflight();
+            refreshPlanPreview();
+        });
+        add(productionCombo);
+        add(Box.createVerticalStrut(4));
+
+        resumeRunBox = new JCheckBox("Resume interrupted run", true);
+        resumeRunBox.setFont(subLabelFont);
+        resumeRunBox.setOpaque(false);
+        resumeRunBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        resumeRunBox.setToolTipText("Continue the last saved manifest for this idea instead of rendering finished clips again.");
+        add(resumeRunBox);
+        add(Box.createVerticalStrut(4));
+
+        preflightLabel = new JLabel(" ");
+        preflightLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        preflightLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        add(preflightLabel);
+        add(Box.createVerticalStrut(12));
 
         // 2. Script / Concept
         JLabel lblPromptGroup = new JLabel("Script & Character Directing");
@@ -249,6 +298,13 @@ public class VideoArchitectConfigPanel extends CardPanel {
         promptSubjectField = new JTextArea("A rocket launch from a launch pad in the desert. People watching the launch from a train station.");
         promptSubjectField.setRows(4);
         promptSubjectField.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        promptSubjectField.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusLost(FocusEvent e) {
+                refreshPreflight();
+                refreshPlanPreview();
+            }
+        });
         JScrollPane storyScroll = UiKit.wrapWrappingText(promptSubjectField, 4);
         int storyHeight = storyScroll.getPreferredSize().height;
         subjectRow.setPreferredSize(new Dimension(100, storyHeight));
@@ -281,9 +337,14 @@ public class VideoArchitectConfigPanel extends CardPanel {
         fineTuneBox.setFont(subLabelFont);
         fineTuneBox.setOpaque(false);
         fineTuneBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        fineTuneBox.setToolTipText("Resolution, steps, CFG, and the pipeline stages. The selected model already fills these in.");
+        fineTuneBox.setToolTipText("Resolution, steps, CFG, a reference clip, and the concept preview. The selected model already fills the sampler in.");
         fineTuneBox.addActionListener(e -> {
-            samplingParamsPanel.setVisible(fineTuneBox.isSelected());
+            boolean open = fineTuneBox.isSelected();
+            samplingParamsPanel.setVisible(open);
+            reviewDrawer.setVisible(open);
+            if (open) {
+                refreshPlanPreview();
+            }
             revalidate();
             repaint();
         });
@@ -291,6 +352,10 @@ public class VideoArchitectConfigPanel extends CardPanel {
         add(Box.createVerticalStrut(6));
 
         samplingParamsPanel.setVisible(false);
+        reviewDrawer = buildReviewDrawer(subLabelFont);
+        reviewDrawer.setVisible(false);
+        add(reviewDrawer);
+        add(Box.createVerticalStrut(6));
         javax.swing.event.ChangeListener recipeListener = e -> refreshRecipe();
         samplingParamsPanel.getVideoWidthSpinner().addChangeListener(recipeListener);
         samplingParamsPanel.getVideoHeightSpinner().addChangeListener(recipeListener);
@@ -300,6 +365,8 @@ public class VideoArchitectConfigPanel extends CardPanel {
         add(samplingParamsPanel);
         add(Box.createVerticalStrut(18));
         refreshRecipe();
+        refreshPreflight();
+        refreshPlanPreview();
 
         // 6. Autonomous Action
         btnAutoPilot = new JButton("Agent: Auto-Pilot (End-to-End)", SvgIconFactory.get(AppIcon.AGENT));
@@ -427,6 +494,136 @@ public class VideoArchitectConfigPanel extends CardPanel {
         recipeLabel.setText(samplingParamsPanel.getVideoWidth() + "×" + samplingParamsPanel.getVideoHeight()
                 + " · " + samplingParamsPanel.getVideoSteps() + " steps · CFG " + cfgText
                 + " · " + samplingParamsPanel.getVideoDuration() + " s");
+        refreshPreflight();
+    }
+
+    private JPanel buildReviewDrawer(Font subLabelFont) {
+        JPanel drawer = new JPanel();
+        drawer.setLayout(new BoxLayout(drawer, BoxLayout.Y_AXIS));
+        drawer.setOpaque(false);
+        drawer.setAlignmentX(Component.LEFT_ALIGNMENT);
+        drawer.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+
+        JLabel referenceLabel = new JLabel("Reference clip");
+        referenceLabel.setFont(subLabelFont);
+        referenceLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        drawer.add(referenceLabel);
+        drawer.add(Box.createVerticalStrut(4));
+
+        JPanel referenceRow = new JPanel(new BorderLayout(6, 0));
+        referenceRow.setOpaque(false);
+        referenceRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        referenceRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        referenceClipField = new JTextField();
+        referenceClipField.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        referenceClipField.setToolTipText("Optional local clip. Its duration guides pacing. The subject stays the idea above.");
+        referenceRow.add(referenceClipField, BorderLayout.CENTER);
+        referenceBrowse = new JButton("Browse...");
+        referenceBrowse.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        referenceBrowse.addActionListener(e -> {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Select reference clip");
+            chooser.setFileFilter(new FileNameExtensionFilter("Video", "mp4", "mov", "mkv", "webm"));
+            if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+                referenceClipField.setText(chooser.getSelectedFile().getAbsolutePath());
+                refreshPlanPreview();
+            }
+        });
+        referenceRow.add(referenceBrowse, BorderLayout.EAST);
+        drawer.add(referenceRow);
+        drawer.add(Box.createVerticalStrut(6));
+
+        conceptPreview = new JTextArea(4, 20);
+        conceptPreview.setEditable(false);
+        conceptPreview.setLineWrap(true);
+        conceptPreview.setWrapStyleWord(true);
+        conceptPreview.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        conceptPreview.setToolTipText("Scene roles and lengths before generation starts.");
+        JScrollPane previewScroll = new JScrollPane(conceptPreview);
+        previewScroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        previewScroll.setPreferredSize(new Dimension(100, 88));
+        previewScroll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 96));
+        drawer.add(previewScroll);
+        return drawer;
+    }
+
+    private void refreshPreflight() {
+        if (preflightLabel == null || productionCombo == null || samplingParamsPanel == null) {
+            return;
+        }
+        try {
+            ProductionChoices choices = currentChoices();
+            int scenes = choices.preset().suggestSceneCount(choices.idea());
+            ModelRoutingAdvisor.RoutingDecision routing = ModelRoutingAdvisor.route(
+                    choices.preset(), choices.requestedModel(), choices.vramGib(),
+                    !getSpeakerImagePath().isBlank());
+            ReferencePacingGuide.PacingPlan pacing = ReferencePacingGuide.guide(choices.preset(), scenes, null);
+            boolean ffmpegMissing = !ffmpegLooksPresent();
+            ProductionPreflight.PreflightPlan plan = ProductionPreflight.plan(
+                    choices.preset(), scenes, pacing.totalSeconds(), choices.width(), choices.height(),
+                    routing, !ffmpegMissing, ffmpegMissing, !ffmpegMissing, true, true, pacing.note());
+            preflightLabel.setText("<html><body style='width:280px'>" + escapeHtml(plan.oneLine()) + "</body></html>");
+            preflightLabel.setToolTipText(String.join("\n", plan.lines()));
+        } catch (RuntimeException ex) {
+            preflightLabel.setText("Preflight will be shown when the run starts.");
+        }
+    }
+
+    private void refreshPlanPreview() {
+        if (conceptPreview == null || productionCombo == null) {
+            return;
+        }
+        ProductionChoices choices = currentChoices();
+        int scenes = choices.preset().suggestSceneCount(choices.idea());
+        ReferencePacingGuide.PacingPlan pacing = ReferencePacingGuide.guide(choices.preset(), scenes, null);
+        StringBuilder text = new StringBuilder(pacing.note());
+        if (choices.referenceClip() != null && !choices.referenceClip().isBlank()) {
+            text.append("\nReference: ").append(choices.referenceClip())
+                    .append("\nDuration is read when the run starts.");
+        }
+        for (String line : ConceptOutline.outline(choices.idea(), choices.preset(), pacing)) {
+            text.append('\n').append(line);
+        }
+        conceptPreview.setText(text.toString());
+        conceptPreview.setCaretPosition(0);
+    }
+
+    private boolean ffmpegLooksPresent() {
+        if (configService == null) {
+            return ProductionEnvironment.looksPresent("ffmpeg");
+        }
+        try {
+            return ProductionEnvironment.looksPresent(configService.getFfmpegPath());
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    private static String escapeHtml(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    /**
+     * @return the production preset, resume flag, and reference clip currently shown
+     */
+    public ProductionChoices currentChoices() {
+        ProductionPipelinePreset preset = ProductionPipelinePreset.CINEMATIC;
+        if (productionCombo != null && productionCombo.getSelectedItem() instanceof ProductionPipelinePreset selected) {
+            preset = selected;
+        }
+        Double vram = presetCoordinator == null ? null : presetCoordinator.detectedVramGib();
+        return new ProductionChoices(
+                getPromptSubject(),
+                preset,
+                resumeRunBox == null || resumeRunBox.isSelected(),
+                referenceClipField == null ? "" : referenceClipField.getText(),
+                getSelectedModel(),
+                samplingParamsPanel == null ? 0 : getVideoWidth(),
+                samplingParamsPanel == null ? 0 : getVideoHeight(),
+                vram);
     }
 
     public boolean isFineTuneOpen() {
@@ -462,7 +659,15 @@ public class VideoArchitectConfigPanel extends CardPanel {
      */
     public void setButtonsDisabled(boolean disabled) {
         VideoArchitectThemeHandler.setButtonsDisabled(disabled, btnSuggestSubject, btnAutoPilot,
-                btnReapplyHwPreset, btnRefreshModels);
+                btnReapplyHwPreset, btnRefreshModels, referenceBrowse);
+        SwingUtilities.invokeLater(() -> {
+            if (productionCombo != null) {
+                productionCombo.setEnabled(!disabled);
+            }
+            if (resumeRunBox != null) {
+                resumeRunBox.setEnabled(!disabled);
+            }
+        });
     }
 
     /**

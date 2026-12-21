@@ -2,6 +2,12 @@ package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.domain.Scene;
 import de.tki.comfyuicompanion.service.IComfyLifecycleService;
+import de.tki.comfyuicompanion.service.pipeline.production.ProcessExternalCommand;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionChoices;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionSession;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionStage;
+import de.tki.comfyuicompanion.service.pipeline.production.RenderQualityGate;
+import de.tki.comfyuicompanion.service.pipeline.production.StageStatus;
 import de.tki.comfyuicompanion.service.IVideoPromptOptimizer;
 import de.tki.comfyuicompanion.service.impl.ComfyPipelineService;
 import de.tki.comfyuicompanion.service.impl.ConfigService;
@@ -19,8 +25,10 @@ import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Handles asynchronous background execution for Video Architect tasks,
@@ -39,6 +47,7 @@ public class VideoArchitectExecutionHandler {
     private final IVideoPromptOptimizer promptOptimizer;
     private final VideoBatchRenderCoordinator renderCoordinator;
     private final de.tki.comfyuicompanion.service.ILocalAudioService audioService;
+    private Supplier<ProductionChoices> productionChoices;
 
     public VideoArchitectExecutionHandler(ConfigService configService,
                                          ComfyPipelineService comfyPipelineService,
@@ -87,6 +96,13 @@ public class VideoArchitectExecutionHandler {
                 : new VideoBatchRenderCoordinator(configService, comfyPipelineService, video4jEditorService, lifecycleService);
         this.audioService = audioService != null ? audioService
                 : new de.tki.comfyuicompanion.service.impl.LocalAudioService(configService, lifecycleService, null);
+    }
+
+    /**
+     * Supplies the production preset, resume flag, and reference clip from the panel.
+     */
+    public void setProductionChoices(Supplier<ProductionChoices> productionChoices) {
+        this.productionChoices = productionChoices;
     }
 
     public void deconstructScript(Component parent, String idea, int width, int height, double cfg,
@@ -245,6 +261,7 @@ public class VideoArchitectExecutionHandler {
                     sc.setSteps(steps);
                     sc.setMotionBucketId(motion);
                 }
+                rememberScenes(idea, targetModel, width, height, false, scenes, consoleLogger);
 
                 SwingUtilities.invokeLater(() -> {
                     buttonsDisabledSetter.accept(false);
@@ -342,6 +359,8 @@ public class VideoArchitectExecutionHandler {
                     sc.setMotionBucketId(motion);
                     sc.setSpeakerImagePath(speakerPath != null && !speakerPath.trim().isEmpty() ? speakerPath.trim() : null);
                 }
+                ProductionSession session = rememberScenes(idea, targetModel, width, height,
+                        speakerPath != null && !speakerPath.isBlank(), generatedScenes, consoleLogger);
 
                 SwingUtilities.invokeLater(() -> {
                     timelineListModel.clear();
@@ -361,7 +380,10 @@ public class VideoArchitectExecutionHandler {
                     Scene ns = generatedScenes.get(ni);
                     final int currNi = ni + 1;
                     consoleLogger.accept("Narration Agent (Scene " + currNi + "/" + generatedScenes.size() + "): " + ns.getSceneId());
-                    if (generateNarrationAudio(ns, narrationDir)) narrationOk++;
+                    if (generateNarrationAudio(ns, narrationDir)) {
+                        narrationOk++;
+                        rememberAsset(session, ns.getSceneId(), ProductionSession.NARRATION, ns.getAudioPath());
+                    }
                 }
                 consoleLogger.accept("Narration: " + narrationOk + "/" + generatedScenes.size() + " scenes have audio ready.");
 
@@ -373,9 +395,16 @@ public class VideoArchitectExecutionHandler {
                     Scene ss = generatedScenes.get(si);
                     final int currSi = si + 1;
                     consoleLogger.accept("Audio Agent (Scene " + currSi + "/" + generatedScenes.size() + "): Synthesizing atmospheric SFX for " + ss.getSceneId() + "...");
-                    if (generateSfxAudio(ss, sfxDir)) sfxOk++;
+                    if (generateSfxAudio(ss, sfxDir)) {
+                        sfxOk++;
+                        rememberAsset(session, ss.getSceneId(), ProductionSession.SFX, ss.getSfxAudioPath());
+                    }
                 }
                 consoleLogger.accept("Sound Effects: " + sfxOk + "/" + generatedScenes.size() + " atmospheric tracks ready.");
+                if (session != null) {
+                    session.markStage(ProductionStage.EDIT, StageStatus.COMPLETED,
+                            narrationOk + " narration, " + sfxOk + " sfx");
+                }
 
                 // PHASE 2: Generation Agent (ComfyUI via Two-Phase VRAM-Optimized Pipeline)
                 consoleLogger.accept("Generation Agent: Rendering scenes via Two-Phase pipeline (Flux Keyframe -> Wan 2.1 I2V)...");
@@ -388,14 +417,48 @@ public class VideoArchitectExecutionHandler {
                 }
 
                 // PHASE 3: Editor Agent (FFmpeg)
+                if (session != null && session.preflight().composeBlocked()) {
+                    throw new Exception(String.join(" ", session.preflight().blockers()));
+                }
                 consoleLogger.accept("Editor Agent: Stitching video segments via FFmpeg...");
                 File exportFile = video4jEditorService.executeMasterRender(generatedScenes);
+                ProductionSession.PresentedMaster presented = null;
+                if (session != null) {
+                    presented = session.presentMaster(exportFile, generatedScenes, () -> {
+                        consoleLogger.accept("Quality review failed. Composing the master once more.");
+                        try {
+                            return video4jEditorService.executeMasterRender(generatedScenes);
+                        } catch (Exception retryEx) {
+                            consoleLogger.accept("Compose retry failed: " + retryEx.getMessage());
+                            return null;
+                        }
+                    });
+                    if (presented.file() != null) {
+                        exportFile = presented.file();
+                    }
+                    for (String line : presented.report().consoleLines()) {
+                        consoleLogger.accept(line);
+                    }
+                }
+                File savedFile = exportFile;
+                RenderQualityGate.QualityReport savedReview = presented == null ? null : presented.report();
 
                 SwingUtilities.invokeLater(() -> {
                     progressBar.setVisible(false);
                     buttonsDisabledSetter.accept(false);
-                    consoleLogger.accept("Auto-Pilot Complete! Master Video saved as: " + exportFile.getName());
-                    JOptionPane.showMessageDialog(parent, "Master video render complete!\nSaved to: " + exportFile.getAbsolutePath(), "Auto-Pilot Complete", JOptionPane.INFORMATION_MESSAGE);
+                    if (savedReview != null && savedReview.verdict() == RenderQualityGate.QualityLevel.FAIL) {
+                        consoleLogger.accept("Quality review failed. The file was kept for inspection: " + savedFile.getAbsolutePath());
+                        if (!de.tki.comfyuicompanion.util.PlatformUtils.isUnattended()) {
+                            JOptionPane.showMessageDialog(parent,
+                                    "Master file saved, but the quality review failed.\n" + savedFile.getAbsolutePath(),
+                                    "Quality review failed", JOptionPane.WARNING_MESSAGE);
+                        }
+                    } else {
+                        consoleLogger.accept("Auto-Pilot Complete! Master Video saved as: " + savedFile.getName());
+                        if (!de.tki.comfyuicompanion.util.PlatformUtils.isUnattended()) {
+                            JOptionPane.showMessageDialog(parent, "Master video render complete!\nSaved to: " + savedFile.getAbsolutePath(), "Auto-Pilot Complete", JOptionPane.INFORMATION_MESSAGE);
+                        }
+                    }
                 });
             } catch (Exception ex) {
                 logger.error("Auto-Pilot task failed", ex);
@@ -415,13 +478,91 @@ public class VideoArchitectExecutionHandler {
                                        int width, int height, JList<Scene> timelineListView,
                                        JProgressBar progressBar, Consumer<Boolean> buttonsDisabledSetter,
                                        Consumer<String> consoleLogger, Consumer<Scene> previewUpdater) {
+        String idea = productionChoices == null || productionChoices.get() == null ? "" : productionChoices.get().idea();
+        bindProduction(idea, null, width, height, speakerPath != null && !speakerPath.isBlank(),
+                scenes == null ? 0 : scenes.size(), consoleLogger);
         renderCoordinator.executeVideoGeneration(parent, scenes, speakerPath, width, height,
                 timelineListView, progressBar, buttonsDisabledSetter, consoleLogger, previewUpdater);
     }
 
     public void executeMasterRender(Component parent, List<Scene> scenes, JProgressBar progressBar,
                                     Consumer<Boolean> buttonsDisabledSetter, Consumer<String> consoleLogger) {
+        ProductionChoices choices = productionChoices == null ? null : productionChoices.get();
+        bindProduction(choices == null ? "" : choices.idea(), choices == null ? null : choices.requestedModel(),
+                choices == null ? 0 : choices.width(), choices == null ? 0 : choices.height(),
+                false, scenes == null ? 0 : scenes.size(), consoleLogger);
         renderCoordinator.executeMasterRender(parent, scenes, progressBar, buttonsDisabledSetter, consoleLogger);
+    }
+
+    private ProductionSession rememberScenes(String idea, String model, int width, int height, boolean startImage,
+                                             List<Scene> scenes, Consumer<String> consoleLogger) {
+        ProductionSession session = bindProduction(idea, model, width, height, startImage,
+                scenes == null ? 0 : scenes.size(), consoleLogger);
+        if (session == null) {
+            return null;
+        }
+        try {
+            session.prepareScenes(scenes);
+        } catch (Exception ex) {
+            logger.warn("Scene checkpoint skipped: {}", ex.getMessage());
+            if (consoleLogger != null) {
+                consoleLogger.accept("Scene checkpoint skipped: " + ex.getMessage());
+            }
+        }
+        return session;
+    }
+
+    private void rememberAsset(ProductionSession session, String sceneId, String kind, String path) {
+        if (session == null || path == null || path.isBlank()) {
+            return;
+        }
+        try {
+            session.recordAsset(sceneId, kind, new File(path));
+        } catch (Exception ex) {
+            logger.warn("Could not checkpoint {} {}: {}", kind, sceneId, ex.getMessage());
+        }
+    }
+
+    private ProductionSession bindProduction(String idea, String model, int width, int height, boolean startImage,
+                                             int sceneCount, Consumer<String> consoleLogger) {
+        if (productionChoices == null || renderCoordinator == null) {
+            return null;
+        }
+        try {
+            ProductionChoices choices = productionChoices.get();
+            if (choices == null) {
+                return null;
+            }
+            choices = choices.withRun(idea, width, height, model);
+            String output = "output";
+            String ffmpeg = "ffmpeg";
+            if (configService != null) {
+                String resolved = configService.getResolvedOutputDir();
+                if (resolved != null && !resolved.isBlank()) {
+                    output = resolved;
+                }
+                String configured = configService.getFfmpegPath();
+                if (configured != null && !configured.isBlank()) {
+                    ffmpeg = configured;
+                }
+            }
+            boolean comfy = lifecycleService == null || lifecycleService.isHealthy();
+            ProductionSession session = ProductionSession.open(Path.of(output), choices, sceneCount, startImage,
+                    ffmpeg, ttsService != null, comfy, new ProcessExternalCommand());
+            renderCoordinator.setProductionSession(session);
+            if (consoleLogger != null) {
+                for (String line : session.consoleLines()) {
+                    consoleLogger.accept(line);
+                }
+            }
+            return session;
+        } catch (Exception ex) {
+            logger.warn("Production checkpoint skipped: {}", ex.getMessage());
+            if (consoleLogger != null) {
+                consoleLogger.accept("Production checkpoint skipped: " + ex.getMessage());
+            }
+            return null;
+        }
     }
 
     /**

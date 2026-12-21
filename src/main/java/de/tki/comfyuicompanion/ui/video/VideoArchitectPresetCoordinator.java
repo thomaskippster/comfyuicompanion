@@ -35,6 +35,27 @@ public class VideoArchitectPresetCoordinator {
     }
 
     /**
+     * @return detected VRAM in gibibytes, 0 when the machine is CPU-only, or null when detection is unavailable
+     */
+    public Double detectedVramGib() {
+        if (hardwareProfileService == null) {
+            return null;
+        }
+        try {
+            HardwareProfile profile = hardwareProfileService.getHardwareProfile();
+            if (profile == null) {
+                return null;
+            }
+            if (profile.vramBytes() <= 0) {
+                return 0.0;
+            }
+            return profile.vramBytes() / (1024.0 * 1024.0 * 1024.0);
+        } catch (RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /**
      * Applies hardware preset configurations to UI controls.
      *
      * @param logMessage          whether to log a confirmation message

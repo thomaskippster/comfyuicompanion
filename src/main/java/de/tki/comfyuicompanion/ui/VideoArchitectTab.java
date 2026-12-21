@@ -159,6 +159,7 @@ public class VideoArchitectTab extends JPanel {
 
         configPanel.setOnSuggestSubject(this::handleDeconstructScript);
         configPanel.setOnAutoPilot(this::handleAutoPilot);
+        executionHandler.setProductionChoices(configPanel::currentChoices);
         workspacePanel.setOnGenerateScenes(this::handleVideoGeneration);
         workspacePanel.setOnMasterRender(this::handleMasterRender);
         workspacePanel.setOnAbortExecution(this::handleAbortExecution);

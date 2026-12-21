@@ -2,6 +2,10 @@ package de.tki.comfyuicompanion.ui.video;
 
 import de.tki.comfyuicompanion.domain.Scene;
 import de.tki.comfyuicompanion.service.IComfyLifecycleService;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionSession;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionStage;
+import de.tki.comfyuicompanion.service.pipeline.production.RenderQualityGate;
+import de.tki.comfyuicompanion.service.pipeline.production.StageStatus;
 import de.tki.comfyuicompanion.service.IVideoFrameChainingService;
 import de.tki.comfyuicompanion.service.IVideoVisionFeedbackService;
 import de.tki.comfyuicompanion.service.IVideoVramOptimizer;
@@ -44,6 +48,7 @@ public class VideoBatchRenderCoordinator {
     private final IVideoVisionFeedbackService visionFeedbackService;
     private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
     private volatile Thread activeWorkerThread;
+    private volatile ProductionSession productionSession;
 
     /**
      * Constructs a new VideoBatchRenderCoordinator with default supplementary services.
@@ -100,6 +105,14 @@ public class VideoBatchRenderCoordinator {
      */
     public boolean isCancellationRequested() {
         return cancellationRequested.get();
+    }
+
+    /**
+     * Attaches the checkpointed production run used to skip finished clips and review the master.
+     * A null session keeps the previous render path.
+     */
+    public void setProductionSession(ProductionSession productionSession) {
+        this.productionSession = productionSession;
     }
 
     /**
@@ -198,6 +211,10 @@ public class VideoBatchRenderCoordinator {
             }
         }
 
+        if (productionSession != null) {
+            productionSession.markStage(ProductionStage.ASSETS, StageStatus.RUNNING, "rendering clips");
+        }
+
         // ==========================================
         // PASS 1: Storyboard / Keyframe Phase (if enabled)
         // ==========================================
@@ -265,6 +282,18 @@ public class VideoBatchRenderCoordinator {
             final int currentIdx = i + 1;
             final int totalScenes = scenes.size();
 
+            if (productionSession != null && productionSession.reuseClip(scene)) {
+                int progressBase = twoPhase ? 50 : 0;
+                int progressScale = twoPhase ? 50 : 100;
+                SwingUtilities.invokeLater(() -> {
+                    progressBar.setValue(progressBase + (int) (((double) currentIdx / totalScenes) * progressScale));
+                    timelineListView.repaint();
+                    previewUpdater.accept(scene);
+                });
+                consoleLogger.accept("Checkpoint: keeping finished clip for " + scene.getSceneId() + ".");
+                continue;
+            }
+
             if (frameChaining && i > 0 && frameChainingService != null) {
                 String chained = frameChainingService.resolveChainedStartImage(scenes, i, speakerPath, outputDir);
                 if (chained != null && !chained.isBlank() && new File(chained).exists()) {
@@ -318,16 +347,30 @@ public class VideoBatchRenderCoordinator {
             }
 
             if (!success) {
+                if (productionSession != null) {
+                    productionSession.markStage(ProductionStage.ASSETS, StageStatus.FAILED,
+                            "Could not generate video for Scene " + scene.getSceneId());
+                }
                 throw new Exception("Could not generate video for Scene " + scene.getSceneId() + " after " + maxRetries + " attempts.");
             }
 
             if (output != null && output.exists()) {
                 scene.setVideoPath(output.getAbsolutePath());
+                if (productionSession != null) {
+                    try {
+                        productionSession.recordClip(scene, output);
+                    } catch (Exception checkpointEx) {
+                        logger.warn("Could not checkpoint {}: {}", scene.getSceneId(), checkpointEx.getMessage());
+                    }
+                }
             }
             SwingUtilities.invokeLater(() -> {
                 timelineListView.repaint();
                 previewUpdater.accept(scene);
             });
+        }
+        if (productionSession != null && !cancellationRequested.get()) {
+            productionSession.markStage(ProductionStage.ASSETS, StageStatus.COMPLETED, scenes.size() + " clips ready");
         }
     }
 
@@ -399,23 +442,63 @@ public class VideoBatchRenderCoordinator {
                     return;
                 }
 
+                if (productionSession != null && productionSession.preflight().composeBlocked()) {
+                    throw new Exception(String.join(" ", productionSession.preflight().blockers()));
+                }
+
                 consoleLogger.accept("Stitching video segments via FFmpeg...");
                 File exportFile = video4jEditorService.executeMasterRender(scenes);
+                RenderQualityGate.QualityReport review = null;
+                if (productionSession != null && !cancellationRequested.get()) {
+                    try {
+                        ProductionSession.PresentedMaster presented = productionSession.presentMaster(exportFile, scenes, () -> {
+                            consoleLogger.accept("Quality review failed. Composing the master once more.");
+                            try {
+                                return video4jEditorService.executeMasterRender(scenes);
+                            } catch (Exception retryEx) {
+                                consoleLogger.accept("Compose retry failed: " + retryEx.getMessage());
+                                return null;
+                            }
+                        });
+                        if (presented.file() != null) {
+                            exportFile = presented.file();
+                        }
+                        review = presented.report();
+                        for (String line : review.consoleLines()) {
+                            consoleLogger.accept(line);
+                        }
+                    } catch (Exception reviewEx) {
+                        consoleLogger.accept("Quality review skipped: " + reviewEx.getMessage());
+                    }
+                }
+                File savedFile = exportFile;
+                RenderQualityGate.QualityReport savedReview = review;
 
                 SwingUtilities.invokeLater(() -> {
                     progressBar.setVisible(false);
                     buttonsDisabledSetter.accept(false);
                     if (cancellationRequested.get()) {
                         consoleLogger.accept("🛑 Master render aborted by user.");
-                    } else {
-                        consoleLogger.accept("Stitching Complete! Saved as " + exportFile.getName());
+                    } else if (savedReview != null && savedReview.verdict() == RenderQualityGate.QualityLevel.FAIL) {
+                        consoleLogger.accept("Quality review failed. The file was kept for inspection: " + savedFile.getAbsolutePath());
                         if (!de.tki.comfyuicompanion.util.PlatformUtils.isUnattended()) {
-                            JOptionPane.showMessageDialog(parent, "Master render completed successfully!\nSaved to: " + exportFile.getAbsolutePath(), "Master Render Complete", JOptionPane.INFORMATION_MESSAGE);
+                            JOptionPane.showMessageDialog(parent,
+                                    trimDialog(savedReview.summary()) + "\nSaved to: " + savedFile.getAbsolutePath(),
+                                    "Quality review failed", JOptionPane.WARNING_MESSAGE);
+                        }
+                    } else {
+                        consoleLogger.accept("Stitching Complete! Saved as " + savedFile.getName());
+                        if (!de.tki.comfyuicompanion.util.PlatformUtils.isUnattended()) {
+                            String note = savedReview == null ? "" : "\n" + trimDialog(savedReview.summary());
+                            JOptionPane.showMessageDialog(parent, "Master render completed successfully!\nSaved to: " + savedFile.getAbsolutePath() + note, "Master Render Complete", JOptionPane.INFORMATION_MESSAGE);
                         }
                     }
                 });
             } catch (Exception ex) {
                 logger.warn("Master render ended: {}", ex.getMessage());
+                if (productionSession != null) {
+                    productionSession.markStage(ProductionStage.COMPOSE, StageStatus.FAILED, ex.getMessage());
+                }
                 SwingUtilities.invokeLater(() -> {
                     progressBar.setVisible(false);
                     buttonsDisabledSetter.accept(false);
@@ -433,6 +516,14 @@ public class VideoBatchRenderCoordinator {
             }
         });
         this.activeWorkerThread = worker;
+    }
+
+    private static String trimDialog(String text) {
+        if (text == null) {
+            return "";
+        }
+        String flat = text.replace('\n', ' ');
+        return flat.length() > 360 ? flat.substring(0, 360) + "…" : flat;
     }
 
     private File findExistingSceneVideo(Scene scene) {

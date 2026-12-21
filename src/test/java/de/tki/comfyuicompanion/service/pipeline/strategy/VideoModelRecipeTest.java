@@ -1,11 +1,13 @@
 package de.tki.comfyuicompanion.service.pipeline.strategy;
 
 import de.tki.comfyuicompanion.domain.VideoPresetConfig;
+import de.tki.comfyuicompanion.service.pipeline.production.ProductionPipelinePreset;
 import de.tki.comfyuicompanion.ui.video.VideoArchitectConfigPanel;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VideoModelRecipeTest {
 
@@ -56,5 +58,8 @@ class VideoModelRecipeTest {
         assertEquals(Wan22VideoStrategy.DISPLAY_NAME, panel.getSelectedModel());
         assertEquals(1280, panel.getVideoWidth());
         assertEquals(30, panel.getVideoSteps());
+        assertEquals(ProductionPipelinePreset.CINEMATIC, panel.currentChoices().preset());
+        assertTrue(panel.currentChoices().resume());
+        assertTrue(panel.currentChoices().idea().contains("rocket"));
     }
 }

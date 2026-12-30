@@ -1,0 +1,26 @@
+{
+  "run": [
+    {
+      "method": "shell.run",
+      "params": {
+        "conda": "env",
+        "message": "conda install -y -c conda-forge \"openjdk>=21\" maven",
+        "title": "Installing OpenJDK 21 & Maven"
+      }
+    },
+    {
+      "method": "shell.run",
+      "params": {
+        "conda": "env",
+        "message": "mvn clean package -DskipTests",
+        "title": "Building Application"
+      }
+    },
+    {
+      "method": "notify",
+      "params": {
+        "html": "Installation complete! Click 'Start' to launch ComfyUI Companion."
+      }
+    }
+  ]
+}

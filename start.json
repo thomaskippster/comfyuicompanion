@@ -1,0 +1,12 @@
+{
+  "run": [
+    {
+      "method": "shell.run",
+      "params": {
+        "conda": "env",
+        "message": "java --enable-native-access=ALL-UNNAMED -XX:+UseG1GC -XX:+UseStringDeduplication -jar target/comfyuicompanion.jar",
+        "title": "Running Companion for ComfyUI"
+      }
+    }
+  ]
+}

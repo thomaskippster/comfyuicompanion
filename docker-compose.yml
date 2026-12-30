@@ -1,0 +1,36 @@
+version: '3.8'
+
+services:
+  comfyuicompanion:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: comfyui-companion-server
+    ports:
+      # Companion and ComfyUI run on the same machine. Publish loopback only.
+      # The process also binds 127.0.0.1 (companion.server.host default). Do not set 0.0.0.0.
+      - "127.0.0.1:12345:12345"
+    environment:
+      # Hier referenzieren wir den internen Docker-Pfad für Modelle
+      - COMFYUI_MODELS_PATH=/models
+      # URL zur (ggf. hostbasierten) ComfyUI-Instanz. Auf Linux ist das meist host.docker.internal
+      - COMFYUI_API_URL=http://host.docker.internal:8188
+    volumes:
+      # Mappe den echten ComfyUI Modell-Ordner des Host-Systems auf das Container-Volume /models
+      # Konfigurierbar ueber Umgebungsvariable COMFYUI_HOST_MODELS_PATH (Default: ./models)
+      - ${COMFYUI_HOST_MODELS_PATH:-./models}:/models
+      # Falls noch lokale Config-Files persistent bleiben sollen:
+      # - ./config:/app/config
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+    healthcheck:
+      # /api/v1/health requires the bearer token, so an anonymous probe answers 401.
+      # 401 or 200 means the HTTP server is up; connection failure fails the check.
+      test: ["CMD-SHELL", "code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:12345/api/v1/health || true); [ \"$code\" = \"200\" ] || [ \"$code\" = \"401\" ]"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
